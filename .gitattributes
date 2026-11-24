@@ -1,0 +1,8 @@
+# Finales de línea LF en todo el repositorio: los contenedores de Docker son Linux
+# y algunos scripts fallan con CRLF (finales de línea de Windows).
+* text=auto eol=lf
+
+# Archivos binarios: Git no debe tocarlos
+*.png binary
+*.jpg binary
+*.joblib binary

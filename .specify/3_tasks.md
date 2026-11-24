@@ -2,7 +2,7 @@
 
 Cada tarea se convierte en una issue de GitHub con el mismo ID en el título. **Hecho** = criterio verificable, no "creo que funciona". **Conceptos** = lo que hay que tener claro antes de implementar la tarea.
 
-> **Estado:** v1.0 · aprobado con pendientes (23/11/2026). Las tareas del dataset se ajustan tras la reunión con Syntax (25/11). El calendario es provisional hasta confirmar las horas de fin de semana (P-8, 27/11).
+> **Estado:** v1.1 · aprobado con pendientes (23/11/2026). Las tareas del dataset se ajustan tras la reunión con Syntax (25/11). El calendario es provisional hasta confirmar las horas de fin de semana (P-8, 27/11).
 
 Leyenda: 🟢 Nivel 1 · 🟡 Nivel 2 · 🟠 Nivel 3 · 🔐 Seguridad · ⚪ Soporte
 
@@ -38,9 +38,9 @@ Conceptos: `uv`, `pyproject.toml`, `uv.lock`, entorno virtual, `.gitignore`.
 Hecho: `uv sync` termina sin errores y `uv run python -c "import fastapi, sklearn"` no da error.
 
 **T-0.6 · pre-commit con gitleaks y ruff** 🔐 · 24/11 · dep: T-0.5
-Crear `.pre-commit-config.yaml` con gitleaks y ruff, e instalarlo.
-Conceptos: hooks de Git, pre-commit, detección de secretos.
-Hecho: un commit de prueba con una clave falsa queda bloqueado por gitleaks.
+Crear `.pre-commit-config.yaml` con gitleaks, ruff y `no-commit-to-branch` (bloquea los commits directos en `main` y `develop`, `2_plan.md` §2.7), e instalarlo.
+Conceptos: hooks de Git, pre-commit, detección de secretos, protección de ramas en local.
+Hecho: un commit de prueba con una clave falsa queda bloqueado por gitleaks, y un commit de prueba en `develop` queda bloqueado por `no-commit-to-branch`.
 
 **T-0.7 · Backend mínimo** 🟢 · 24/11 · dep: T-0.5
 `backend/app/config.py` con pydantic-settings, `main.py` con `GET /api/health` (Contrato C) y CORS desde `CORS_ORIGINS`. Un test con pytest.

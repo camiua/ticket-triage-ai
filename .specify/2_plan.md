@@ -2,7 +2,7 @@
 
 Repo: `ticket-triage-ai` · rama de trabajo: `develop` · rama estable: `main`
 
-> **Estado:** v1.5 · aprobado con pendientes (23/11/2026). Las decisiones pendientes (§2.14) se completan sin cambiar lo ya aprobado.
+> **Estado:** v1.6 · aprobado con pendientes (23/11/2026). Las decisiones pendientes (§2.14) se completan sin cambiar lo ya aprobado.
 > Desarrolla cómo se construye lo definido en `.specify/1_spec.md`. Si algo de aquí contradice la spec, manda la spec.
 
 ---
@@ -157,11 +157,18 @@ ticket-triage-ai/
 ## 2.7 Ramas, commits y PRs
 
 - `main` solo recibe merges desde `develop` al cerrar cada nivel. `develop` es la rama por defecto y nunca se trabaja directamente en ella.
-- **Protección de ramas (P-9):** GitHub no aplica reglas de protección en un repositorio privado con cuenta gratuita (comprobado el 24/11). Se aplica como **regla del equipo**: nadie hace push directo a `main` ni a `develop`; todo entra mediante PR revisado por la otra persona y con el CI en verde; sin force push y sin borrar estas ramas. Si más adelante el repositorio pasa a público o se dispone de un plan que lo permita, se activa la protección en GitHub.
+- **Protección de ramas (P-9):** GitHub no aplica reglas de protección en un repositorio privado con cuenta gratuita (comprobado el 24/11). Se aplica como **regla del equipo**: nadie hace push directo a `main` ni a `develop`; todo entra mediante PR, con la revisión que indica la tabla de abajo y con el CI en verde; sin force push y sin borrar estas ramas. El hook `no-commit-to-branch` de pre-commit bloquea en local los commits directos en `main` y `develop` (T-0.6). Si más adelante el repositorio pasa a público o se dispone de un plan que lo permita, se activa la protección en GitHub.
 - Una rama por tarea desde `develop` actualizado: `feature/`, `fix/`, `docs/`, `chore/` + `T-x.y-<descripción>`.
 - Commits convencionales, uno por idea: `tipo(ámbito): verbo en infinitivo + descripción`, con el prefijo en inglés y el mensaje en español. Prefijos: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`.
 - PR: título = commit convencional + ID de la tarea. Descripción: `## Qué hace` → `Closes #N` → `## Cómo probarlo` → `## Checklist`. En el checklist, cada casilla indica de dónde sale y solo se marca `[x]` lo comprobado. Merge siempre con *merge commit*.
-- **Revisión cruzada:** cada PR lo revisa y aprueba la otra persona, en menos de 24 h.
+- **Revisión según el tipo de PR:**
+
+| Tipo de PR | Revisión | Motivo |
+|---|---|---|
+| `feature/` y `fix/` | Obligatoria: la aprueba la otra persona en menos de 24 h | Es donde un error rompe la aplicación; además, todo el equipo conoce el código |
+| `docs/` y `chore/` | No obligatoria: quien abre el PR lo fusiona y avisa al resto del equipo | Riesgo bajo; no debe bloquear el trabajo |
+| `develop` → `main` (gates) | Obligatoria, con todo el equipo | Cierra un nivel completo |
+
 - Al cerrar una tarea: merge → `git switch develop` → `git pull` → `git branch -d <rama>`.
 - Un tag al cerrar cada nivel (`v1-base`, `v2-ampliacion`, `v3-avanzado`) y `v1.0` al congelar el código (9/12, ver `3_tasks.md`).
 
@@ -229,7 +236,7 @@ Una tarea está hecha cuando:
 - [ ] Funciona en local.
 - [ ] No hay secretos en el código (gitleaks en verde).
 - [ ] Tests y linter en verde.
-- [ ] PR revisado por la otra persona y fusionado en `develop`, con la issue cerrada.
+- [ ] PR revisado según su tipo (§2.7) y fusionado en `develop`, con la issue cerrada.
 - [ ] Documentación actualizada si hacía falta.
 - [ ] **Tareas de ML:** el resultado está anotado en `ml/experiments.md` y es reproducible con la semilla fija.
 - [ ] La sección `## Qué hace` del PR describe cada pieza y su función.
@@ -257,12 +264,12 @@ Una tarea está hecha cuando:
 |---|---|---|
 | Nivel 1 | Dataset compartido · **Rol A** y **Rol B** entrenan y evalúan un modelo cada uno (D-8) · comparación conjunta · después, Rol A: API y Rol B: frontend | Trabajo en paralelo; ambos roles adquieren experiencia en entrenamiento y evaluación de modelos |
 | Niveles 2 y 3 | Por funcionalidades completas (de la API al frontend), alternando | Todo el equipo conoce el proyecto completo de cara a las presentaciones |
-| Siempre | Revisión cruzada de los PR | Calidad y conocimiento compartido |
+| Siempre | Revisión cruzada de los PR de código (§2.7) | Calidad y conocimiento compartido |
 
 | Ritual | Cuándo | Para qué |
 |---|---|---|
 | Daily (10 min) | Al empezar cada mañana | Qué hice, qué haré, bloqueos |
-| Revisión de PR | En menos de 24 h | Evitar bloqueos entre tareas |
+| Revisión de PR de código | En menos de 24 h | Evitar bloqueos entre tareas |
 | Revisión semanal (20–30 min) | Viernes | Tablero, ritmo frente al calendario y plan de recorte si hace falta |
 | Canal del proyecto | Siempre | Comunicación diaria |
 

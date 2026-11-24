@@ -1,0 +1,20 @@
+[project]
+name = "ticket-triage-ai"
+version = "0.1.0"
+description = "AI assistant that classifies support tickets and suggests their category, priority and assigned team."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.0",
+    "joblib>=1.6.0",
+    "pandas>=3.1.1",
+    "pydantic-settings>=2.16.3",
+    "scikit-learn>=1.9.1",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]

@@ -221,3 +221,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# --- TriageAI (.specify/2_plan.md §2.12) ---
+
+# Variables de entorno: solo se sube .env.example
+.env
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+dist/
+
+# Base de datos SQLite local
+*.db
+*.sqlite3
+
+# Modelos: solo se sube el modelo final de models/
+*.joblib
+!models/*.joblib

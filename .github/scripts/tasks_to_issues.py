@@ -71,7 +71,9 @@ class Task:
 
 def run_gh(args: list[str]) -> str:
     """Ejecuta un comando de `gh` y devuelve su salida. Si falla, detiene el script."""
-    result = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8")
+    result = subprocess.run(
+        ["gh", *args], check=False, capture_output=True, text=True, encoding="utf-8"
+    )
     if result.returncode != 0:
         sys.exit(f"Error al ejecutar gh {' '.join(args[:3])}…\n{result.stderr}")
     return result.stdout
@@ -143,13 +145,26 @@ def sync_labels(dry_run: bool) -> None:
         print(f"  label     {name}")
         if not dry_run:
             # --force actualiza el label si ya existe, así que nunca se duplica.
-            run_gh(["label", "create", name, "--color", color, "--description", description, "--force"])
+            run_gh(
+                [
+                    "label",
+                    "create",
+                    name,
+                    "--color",
+                    color,
+                    "--description",
+                    description,
+                    "--force",
+                ]
+            )
 
 
 def sync_milestones(dry_run: bool) -> None:
     existing = set()
     if not dry_run:
-        data = json.loads(run_gh(["api", "repos/{owner}/{repo}/milestones?state=all&per_page=100"]))
+        data = json.loads(
+            run_gh(["api", "repos/{owner}/{repo}/milestones?state=all&per_page=100"])
+        )
         existing = {m["title"] for m in data}
     for _, title, due_on in PHASES.values():
         if title in existing:
@@ -157,12 +172,23 @@ def sync_milestones(dry_run: bool) -> None:
             continue
         print(f"  milestone {title}")
         if not dry_run:
-            run_gh(["api", "repos/{owner}/{repo}/milestones", "-f", f"title={title}", "-f", f"due_on={due_on}"])
+            run_gh(
+                [
+                    "api",
+                    "repos/{owner}/{repo}/milestones",
+                    "-f",
+                    f"title={title}",
+                    "-f",
+                    f"due_on={due_on}",
+                ]
+            )
 
 
 def existing_issue_ids() -> set[str]:
     """IDs de tareas que ya tienen issue (abierta o cerrada), según el inicio del título."""
-    data = json.loads(run_gh(["issue", "list", "--state", "all", "--limit", "500", "--json", "title"]))
+    data = json.loads(
+        run_gh(["issue", "list", "--state", "all", "--limit", "500", "--json", "title"])
+    )
     return {issue["title"].split(" · ")[0] for issue in data}
 
 
@@ -182,27 +208,42 @@ def sync_issues(tasks: list[Task], dry_run: bool) -> None:
         print(f"  issue     {title}  [{', '.join(labels)}]")
         if not dry_run:
             # El cuerpo va en un archivo temporal para evitar problemas con tildes y saltos de línea.
-            with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as tmp:
+            with tempfile.NamedTemporaryFile(
+                "w", suffix=".md", delete=False, encoding="utf-8"
+            ) as tmp:
                 tmp.write(issue_body(task))
             run_gh(
                 [
-                    "issue", "create",
-                    "--title", title,
-                    "--body-file", tmp.name,
-                    "--label", ",".join(labels),
-                    "--milestone", milestone,
+                    "issue",
+                    "create",
+                    "--title",
+                    title,
+                    "--body-file",
+                    tmp.name,
+                    "--label",
+                    ",".join(labels),
+                    "--milestone",
+                    milestone,
                 ]
             )
             Path(tmp.name).unlink()
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--dry-run", action="store_true", help="muestra lo que haría, sin cambiar nada en GitHub")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="muestra lo que haría, sin cambiar nada en GitHub",
+    )
     args = parser.parse_args()
 
     if not TASKS_FILE.exists():
-        sys.exit(f"No se encuentra {TASKS_FILE}. Ejecuta el script desde la raíz del repositorio.")
+        sys.exit(
+            f"No se encuentra {TASKS_FILE}. Ejecuta el script desde la raíz del repositorio."
+        )
 
     tasks = parse_tasks(TASKS_FILE.read_text(encoding="utf-8"))
     mode = "SIMULACIÓN (no se cambia nada)" if args.dry_run else "SINCRONIZACIÓN"

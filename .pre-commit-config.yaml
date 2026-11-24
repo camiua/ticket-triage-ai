@@ -1,0 +1,22 @@
+# Comprobaciones automáticas antes de cada commit (.specify/2_plan.md §2.7, §2.9 y §2.12).
+repos:
+  # Bloquea los commits directos en main y develop (regla del equipo, §2.7).
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: no-commit-to-branch
+        args: [--branch, main, --branch, develop]
+
+  # Linter y formateador de Python.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  # Detección de secretos (contraseñas, claves, tokens).
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks

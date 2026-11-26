@@ -2,7 +2,7 @@
 
 Repo: `ticket-triage-ai` · rama de trabajo: `develop` · rama estable: `main`
 
-> **Estado:** v1.6 · aprobado con pendientes (23/11/2026). Las decisiones pendientes (§2.14) se completan sin cambiar lo ya aprobado.
+> **Estado:** v2.0 · aprobado (26/11/2026). Adapta el plan a la spec v2.0 (cuatro campos y comparativa de cuatro enfoques).
 > Desarrolla cómo se construye lo definido en `.specify/1_spec.md`. Si algo de aquí contradice la spec, manda la spec.
 
 ---
@@ -29,8 +29,8 @@ Repo: `ticket-triage-ai` · rama de trabajo: `develop` · rama estable: `main`
 | Acceso a datos | SQLAlchemy | D-13 · D-14 |
 | Base de datos | SQLite (local y desplegado) | D-13 |
 | Datos y ML | pandas · scikit-learn · joblib | D-8 |
-| Similitud | sentence-transformers | D-9 |
-| LLM | Ollama (local) o API gratuita, según `LLM_PROVIDER` | D-12 · P-1 |
+| Embeddings | sentence-transformers: enfoque 2 de la comparativa (nivel 1) y duplicados (nivel 2) | D-8 · D-9 |
+| LLM | Ollama (local) y una API gratuita en la nube (proveedor por decidir, P-13), según `LLM_PROVIDER` | D-8 · D-11 · D-12 |
 | Notebooks | Jupyter (solo exploración) | — |
 | Frontend | React + TypeScript + Vite | D-2 |
 | Gráficos del panel y del cuadro de mando | Nivo (barras, tartas y mapa de calor para la matriz de confusión) | Niveles 2 y 3 |
@@ -62,16 +62,18 @@ ticket-triage-ai/
 │   │   ├── api/                 ← rutas (una por recurso)
 │   │   ├── schemas/             ← modelos Pydantic de entrada y salida (Contrato C)
 │   │   ├── services/
-│   │   │   ├── classifier.py    ← carga el modelo y predice            🟢
-│   │   │   ├── routing.py       ← categoría → equipo                   🟡
+│   │   │   ├── classifier.py    ← carga el enfoque elegido y predice   🟢
+│   │   │   ├── routing.py       ← producto → equipo (D-16)             🟡
 │   │   │   ├── similarity.py    ← tickets similares                    🟡
-│   │   │   ├── llm.py           ← único cliente del LLM                🟠
+│   │   │   ├── llm.py           ← único cliente del LLM                🟢
 │   │   │   └── stats.py         ← estadísticas en SQL                  🟠
 │   │   └── db/
 │   │       ├── session.py       ← único punto de conexión a la BD
 │   │       └── models.py        ← tablas (SQLAlchemy)
 │   ├── tests/
 │   └── Dockerfile
+├── config/
+│   └── labels.json              ← productos y escalas (Contrato A); único sitio donde se definen
 ├── ml/
 │   ├── data/
 │   │   ├── seed/                ← tickets semilla escritos a mano
@@ -80,11 +82,14 @@ ticket-triage-ai/
 │   ├── src/
 │   │   ├── generate_data.py     ← variaciones con el LLM
 │   │   ├── split.py             ← división train / validation
-│   │   ├── train.py             ← entrena un modelo
-│   │   └── evaluate.py          ← métricas sobre validation y test
+│   │   ├── train.py             ← entrena los enfoques 1 y 2 (ML)
+│   │   ├── llm_classify.py      ← clasifica con el LLM: enfoques 3 y 4
+│   │   └── evaluate.py          ← métricas de los cuatro enfoques sobre validation y test
+│   ├── prompts/                 ← prompts versionados (clasificación, variaciones, respuesta)
 │   ├── notebooks/               ← exploración (sin tests)
 │   ├── tests/
-│   └── experiments.md           ← tabla de experimentos
+│   ├── labeling_guide.md        ← guía de etiquetado con ejemplos de referencia (R-12)
+│   └── experiments.md           ← tabla de experimentos y comparativa
 ├── models/                      ← modelo final elegido (ver §2.12)
 ├── frontend/
 │   ├── src/
@@ -107,6 +112,8 @@ ticket-triage-ai/
 **Motivos:**
 - Un solo `pyproject.toml` para `backend/` y `ml/`: el backend necesita las mismas librerías de ML para cargar el modelo, y así solo hay un entorno.
 - `ml/` separado de `backend/`: entrenar y servir son tareas distintas; el backend solo **carga** el modelo ya entrenado.
+- `config/labels.json` en la raíz: lo leen tanto `ml/` como `backend/`, así los productos y las escalas se cambian en un solo sitio (Contrato A).
+- `ml/prompts/`: los prompts se guardan como archivos, igual que el código, para poder repetir los experimentos con el LLM.
 - Lo marcado con 🟡 y 🟠 se crea en el nivel correspondiente, no antes.
 
 ---
@@ -123,8 +130,9 @@ ticket-triage-ai/
 | SQL | Consultas de estadísticas en SQL con parámetros (D-14). Nunca valores insertados en el texto |
 | Comentarios | En español, breves: explican el **porqué**, no el qué |
 | Reproducibilidad (ML) | Semilla fija (`RANDOM_SEED`) en todas las divisiones y entrenamientos |
-| Test manual (ML) | `ml/data/manual_test/` solo se lee en `evaluate.py`. Un test comprueba que no entra en el entrenamiento (D-7) |
-| Experimentos (ML) | Cada entrenamiento se anota en `ml/experiments.md`: fecha, modelo, parámetros, datos usados y F1 macro en validación |
+| Test manual (ML) | `ml/data/manual_test/` solo se lee en `evaluate.py`. Un test comprueba que no entra en el entrenamiento. Tampoco se usa para ajustar los prompts del LLM (D-7) |
+| Experimentos (ML) | Cada experimento se anota en `ml/experiments.md`: fecha, enfoque, modelo o prompt, parámetros, datos usados, F1 macro de cada campo, segundos por ticket y, en el LLM, % de respuestas válidas |
+| Salida del LLM | La clasificación con LLM se pide en JSON y se valida en código contra `config/labels.json`; un valor no permitido cuenta como error (Contrato D) |
 | Idiomas | Código, ramas y nombres de archivo en inglés. Commits, issues, PR, documentación e interfaz en español |
 
 ---
@@ -262,7 +270,7 @@ Una tarea está hecha cuando:
 
 | Fase | Reparto | Motivo |
 |---|---|---|
-| Nivel 1 | Dataset compartido · **Rol A** y **Rol B** entrenan y evalúan un modelo cada uno (D-8) · comparación conjunta · después, Rol A: API y Rol B: frontend | Trabajo en paralelo; ambos roles adquieren experiencia en entrenamiento y evaluación de modelos |
+| Nivel 1 | Dataset compartido · **Rol A**: enfoque 1 (TF-IDF) y enfoque 3 (LLM local) · **Rol B**: enfoque 2 (embeddings) y enfoque 4 (LLM en la nube) · comparativa conjunta · después, Rol A: API y Rol B: frontend | Trabajo en paralelo; cada rol trabaja con un modelo de ML y un LLM, así ambos aprenden los dos tipos de enfoque |
 | Niveles 2 y 3 | Por funcionalidades completas (de la API al frontend), alternando | Todo el equipo conoce el proyecto completo de cara a las presentaciones |
 | Siempre | Revisión cruzada de los PR de código (§2.7) | Calidad y conocimiento compartido |
 

@@ -2,7 +2,7 @@
 
 Cada tarea se convierte en una issue de GitHub con el mismo ID en el título. **Hecho** = criterio verificable, no "creo que funciona". **Conceptos** = lo que hay que tener claro antes de implementar la tarea.
 
-> **Estado:** v1.1 · aprobado con pendientes (23/11/2026). Las tareas del dataset se ajustan tras la reunión con Syntax (25/11). El calendario es provisional hasta confirmar las horas de fin de semana (P-8, 27/11).
+> **Estado:** v2.0 · aprobado (26/11/2026). El calendario es provisional hasta confirmar las horas de fin de semana (P-8, 27/11).
 
 Leyenda: 🟢 Nivel 1 · 🟡 Nivel 2 · 🟠 Nivel 3 · 🔐 Seguridad · ⚪ Soporte
 
@@ -10,7 +10,7 @@ Roles (ver `2_plan.md` §2.13): **A** y **B**, indicados en la descripción y co
 
 ---
 
-## Fase 0 — Arranque (23/11 – 25/11)
+## Fase 0 — Arranque (23/11 – 26/11)
 
 **T-0.1 · Configuración del repositorio** ⚪ · 23/11
 Crear la rama `develop` desde `main` y ponerla como rama por defecto. En *Settings → General → Pull Requests*, dejar activado solo *Allow merge commits*. Comprobar si GitHub Education permite proteger las ramas (P-9); si no, aplicar la regla del equipo (`2_plan.md` §2.7).
@@ -52,17 +52,17 @@ Crear el proyecto con Vite (React + TypeScript), ESLint y Prettier. `src/api/cli
 Conceptos: Vite, componentes de React, `fetch`, variables `VITE_`.
 Hecho: `npm run dev` muestra "API: ok" con el backend encendido, y `npm run lint` sale sin errores.
 
-**T-0.9 · Docker** ⚪ · 25/11 · dep: T-0.7, T-0.8
-`Dockerfile` del backend y del frontend, y `docker-compose.yml` que arranca los dos (`2_plan.md` §2.6).
-Conceptos: imagen, contenedor, Dockerfile, Docker Compose, puertos.
+**T-0.9 · Docker** ⚪ · 26/11 · dep: T-0.7, T-0.8
+`Dockerfile` del backend y del frontend, y `docker-compose.yml` que arranca los dos (`2_plan.md` §2.6). El destino del proxy de Vite pasa a ser configurable (`API_PROXY_TARGET`), porque dentro de Docker `127.0.0.1` no apunta al backend.
+Conceptos: imagen, contenedor, Dockerfile, Docker Compose, puertos, red entre contenedores.
 Hecho: `docker compose up` arranca todo y el frontend muestra "API: ok".
 
-**T-0.10 · CI con GitHub Actions** ⚪ · 25/11 · dep: T-0.7, T-0.8
+**T-0.10 · CI con GitHub Actions** ⚪ · 26/11 · dep: T-0.7, T-0.8
 `.github/workflows/ci.yml`: ruff, pytest, ESLint y build del frontend en cada PR a `develop` y a `main`.
 Conceptos: integración continua, workflows, jobs.
 Hecho: un PR de prueba muestra el check del CI en verde.
 
-**T-0.11 · README y `.env.example`** ⚪ · 25/11 · dep: T-0.9
+**T-0.11 · README y `.env.example`** ⚪ · 26/11 · dep: T-0.9
 README inicial (qué es, cómo arrancarlo en local y con Docker) y `.env.example` con todas las variables del Contrato F vacías.
 Conceptos: documentación de un proyecto, variables de entorno.
 Hecho: otra persona puede arrancar el proyecto siguiendo solo el README.
@@ -82,75 +82,92 @@ Hecho: tiempos y observaciones anotados en `docs/learnings.md`, listos para deci
 ## Fase 1 — 🟢 Nivel 1 · Base (26/11 – 2/12)
 
 **T-1.1 · Actualizar la spec tras la reunión** ⚪ · 26/11 · dep: T-0.12
-Completar en `1_spec.md` lo resuelto el 25/11 (P-1, P-3, P-4, P-5): categorías, prioridades y equipos definitivos. Fijar el número de tickets semilla y del test manual por categoría, y anotarlo en el criterio "Hecho" de T-1.2 y T-1.3.
+Actualizar `1_spec.md`, `2_plan.md` y `3_tasks.md` con lo acordado con Syntax el 25/11: campos a predecir, comparativa de cuatro enfoques, LLM en la nube permitido, un solo equipo y revisión humana siempre. Fijar el número de tickets semilla y del test manual por producto, y anotarlo en el criterio "Hecho" de T-1.2 y T-1.3.
 Conceptos: la spec como fuente de verdad.
-Hecho: PR `docs/T-1.1-…` fusionado, pendientes resueltos marcados en §1.9 y cantidades de T-1.2 y T-1.3 fijadas.
+Hecho: PR `docs/T-1.1-…` fusionado, spec v2.0 aprobada y cantidades de T-1.2 y T-1.3 fijadas.
 
-**T-1.2 · Tickets semilla** 🟢 · 26/11 · dep: T-1.1
-Escribir a mano tickets semilla de cada categoría en `ml/data/seed/`, con el formato del Contrato A (`source = seed`). Las categorías se reparten entre los dos roles.
+**T-1.14 · Etiquetas y guía de etiquetado** 🟢 · 26/11 · dep: T-1.1
+Crear `config/labels.json` con los productos y las escalas del Contrato A. Escribir `ml/labeling_guide.md` con ejemplos de referencia de cada nivel de severidad, urgencia y frustración, acordados por todo el equipo (R-12).
+Conceptos: etiquetado de datos, coherencia entre etiquetadores.
+Hecho: `config/labels.json` contiene los productos y las escalas del Contrato A, y la guía tiene al menos un ejemplo por nivel de cada campo, revisado por todo el equipo.
+
+**T-1.2 · Tickets semilla** 🟢 · 27/11 · dep: T-1.14
+Escribir a mano tickets semilla de cada producto en `ml/data/seed/`, con el formato del Contrato A (`source = seed`) y siguiendo la guía de etiquetado. Los productos se reparten entre los dos roles. Si la lista de productos (P-4) no está confirmada, se usan los provisionales y se revisa el campo `product` cuando llegue.
 Conceptos: etiquetado de datos, clases equilibradas.
-Hecho: CSV con el número de tickets por categoría fijado en T-1.1, que pasa la validación de T-1.4.
+Hecho: CSV con el número de tickets por producto fijado en T-1.1, que pasa la validación de T-1.4.
 
-**T-1.3 · Test manual** 🟢 · 26/11 · dep: T-1.1
+**T-1.3 · Test manual** 🟢 · 27/11 · dep: T-1.14
 Escribir a mano el conjunto de test en `ml/data/manual_test/` (`source = manual_test`, `split = test`), con tickets realistas: faltas de ortografía, mensajes cortos y temas mezclados (D-7).
 Conceptos: conjunto de test, fuga de datos (*data leakage*).
-Hecho: CSV con el número de tickets por categoría fijado en T-1.1, escrito sin LLM, que pasa la validación de T-1.4.
+Hecho: CSV con el número de tickets por producto fijado en T-1.1, escrito sin LLM, que pasa la validación de T-1.4.
 
-**T-1.4 · Validación del Contrato A** 🟢 · 26/11 · dep: T-0.5
-Script que comprueba que un CSV cumple el Contrato A (campos, longitudes, valores permitidos). Con tests.
+**T-1.4 · Validación del Contrato A** 🟢 · 26/11 · dep: T-1.14
+Script que comprueba que un CSV cumple el Contrato A (campos, longitudes y valores permitidos, leídos de `config/labels.json`). Con tests.
 Conceptos: validación de datos, pandas.
 Hecho: el script detecta un CSV incorrecto de prueba y `uv run pytest` sale en verde.
 
-**T-1.5 · Generar variaciones con el LLM** 🟢 · 27/11 · dep: T-1.2, T-1.4
-`ml/src/generate_data.py`: a partir de los tickets semilla, genera variaciones realistas con el LLM (`source = generated`). Las variaciones pasan la validación de T-1.4. Con un LLM local sin GPU la generación puede tardar horas (R-1): se ejecuta en segundo plano o fuera del horario de trabajo, con los tiempos medidos en T-0.13 como referencia.
+**T-1.5 · Generar variaciones con el LLM** 🟢 · 28/11 · dep: T-1.2, T-1.4
+`ml/src/generate_data.py`: a partir de los tickets semilla, genera variaciones realistas con el LLM (`source = generated`), que heredan las etiquetas del ticket semilla. El prompt se guarda en `ml/prompts/`. Las variaciones pasan la validación de T-1.4. Con un LLM local sin GPU la generación puede tardar horas (R-1): se ejecuta en segundo plano o con el LLM en la nube.
 Conceptos: generación de datos sintéticos, prompts, diversidad de los datos.
-Hecho: dataset en `ml/data/processed/` que cumple el Contrato A, con un número de tickets por categoría anotado en `ml/experiments.md`.
+Hecho: dataset en `ml/data/processed/` que cumple el Contrato A, con el número de tickets por producto anotado en `ml/experiments.md`.
 
-**T-1.6 · División train / validation** 🟢 · 27/11 · dep: T-1.5
-`ml/src/split.py`: división estratificada con semilla fija. Un test comprueba que ningún ticket del test manual está en train ni en validation.
+**T-1.6 · División train / validation** 🟢 · 28/11 · dep: T-1.5
+`ml/src/split.py`: división estratificada por producto con semilla fija. Un test comprueba que ningún ticket del test manual está en train ni en validation.
 Conceptos: train, validation y test; estratificación; semilla.
 Hecho: archivos de train y validation generados y el test de fuga de datos en verde.
 
 **T-1.7 · Modelo de referencia y evaluación** 🟢 · 28/11 · dep: T-1.6
-`ml/src/evaluate.py` (F1 macro, accuracy y matriz de confusión sobre validation y test) y el modelo de referencia que siempre predice la clase más frecuente (§1.5).
-Conceptos: F1 macro, accuracy, matriz de confusión, modelo de referencia.
+`ml/src/evaluate.py`: F1 macro y matriz de confusión de cada uno de los cuatro campos, y F1 macro medio, sobre validation y test; segundos por ticket. Incluye el modelo de referencia que siempre predice el valor más frecuente de cada campo (§1.5). Sirve para los cuatro enfoques.
+Conceptos: F1 macro, accuracy, matriz de confusión, clasificación multisalida, modelo de referencia.
 Hecho: resultados del modelo de referencia anotados en `ml/experiments.md`.
 
-**T-1.8 · Modelo 1** 🟢 · 28/11 · dep: T-1.7
+**T-1.8 · Enfoque 1 · TF-IDF + Regresión Logística** 🟢 · 29/11 · dep: T-1.7
 Rol: A (label `rol-a`).
-Entrenar y evaluar el primer modelo para categoría y prioridad (por ejemplo, TF-IDF + Regresión Logística).
+Entrenar y evaluar el enfoque 1 para los cuatro campos (D-8).
 Conceptos: TF-IDF, Regresión Logística, pipeline de scikit-learn.
 Hecho: resultados en validation anotados en `ml/experiments.md` y reproducibles con la semilla.
 
-**T-1.9 · Modelo 2** 🟢 · 28/11 · dep: T-1.7
+**T-1.9 · Enfoque 2 · Embeddings + Regresión Logística** 🟢 · 29/11 · dep: T-1.7
 Rol: B (label `rol-b`).
-Entrenar y evaluar un segundo modelo distinto (por ejemplo, TF-IDF + SVM lineal o Naive Bayes).
-Conceptos: SVM lineal o Naive Bayes, comparación de modelos.
+Entrenar y evaluar el enfoque 2 para los cuatro campos, con embeddings de `sentence-transformers` (D-8).
+Conceptos: embeddings, `sentence-transformers`, Regresión Logística.
 Hecho: resultados en validation anotados en `ml/experiments.md` y reproducibles con la semilla.
 
-**T-1.10 · Comparación y elección del modelo** 🟢 · 29/11 · dep: T-1.8, T-1.9
-Comparar los dos modelos y el de referencia; elegir uno con su motivo; medirlo sobre el test manual; fijar el objetivo de F1 en `1_spec.md` §1.5; guardar el modelo final en `models/`.
-Conceptos: selección de modelos, sobreajuste, interpretación de la matriz de confusión.
-Hecho: modelo final en `models/` (< 10 MB), decisión anotada como D-x en la spec y resultados del test manual en `ml/experiments.md`.
+**T-1.15 · Enfoque 3 · LLM local como clasificador** 🟢 · 29/11 · dep: T-1.7
+Rol: A (label `rol-a`).
+`ml/src/llm_classify.py`: clasificar con el LLM local (Ollama) pidiendo los cuatro campos en JSON. El prompt se guarda en `ml/prompts/` y las respuestas se validan en código contra `config/labels.json` (Contrato D). Elegir el modelo local (P-13).
+Conceptos: prompts, salida estructurada en JSON, validación de la respuesta de un LLM.
+Hecho: F1 de cada campo en validation, segundos por ticket y % de respuestas válidas anotados en `ml/experiments.md`.
+
+**T-1.16 · Enfoque 4 · LLM en la nube como clasificador** 🟢 · 29/11 · dep: T-1.15
+Rol: B (label `rol-b`).
+Elegir el proveedor y el modelo de la API gratuita (P-13) y clasificar con el mismo prompt y el mismo código que T-1.15, cambiando solo el `.env` (D-12). La clave va solo en `.env`.
+Conceptos: APIs de LLM, claves secretas, límites de uso.
+Hecho: F1 de cada campo en validation, segundos por ticket, % de respuestas válidas y límites del plan gratuito anotados en `ml/experiments.md`.
+
+**T-1.10 · Comparativa y elección del enfoque** 🟢 · 30/11 · dep: T-1.8, T-1.9, T-1.15, T-1.16
+Comparar los cuatro enfoques y el modelo de referencia con los criterios de D-8; medir el elegido sobre el test manual; fijar el objetivo de F1 en `1_spec.md` §1.5. Si gana un enfoque de ML, guardar el modelo en `models/`. Preparar la tabla comparativa como primer ejemplo para Syntax (P-14).
+Conceptos: selección de modelos, sobreajuste, compromiso entre calidad, velocidad y coste.
+Hecho: tabla comparativa en `ml/experiments.md`, decisión anotada como D-x en la spec con su motivo y resultados del test manual registrados.
 
 **T-1.11 · Endpoint de clasificación** 🟢 · 30/11 · dep: T-1.10
 Rol: A (label `rol-a`).
-`services/classifier.py` carga el modelo una sola vez. `POST /api/tickets/classify` devuelve `category` y `priority` (Contrato C). Tests de respuesta correcta y de error 422.
+`services/classifier.py` carga el enfoque elegido una sola vez (si es un LLM, usa `services/llm.py`). `POST /api/tickets/classify` devuelve los cuatro campos (Contrato C). Tests de respuesta correcta y de error 422.
 Conceptos: servicio, carga del modelo, esquemas Pydantic, códigos de error.
 Hecho: la ruta responde según el Contrato C y `uv run pytest` sale en verde.
 
 **T-1.12 · Formulario y resultado** 🟢 · 30/11 · dep: T-0.8
 Rol: B (label `rol-b`).
-Formulario (asunto y descripción) y vista del resultado. Primero con respuestas de ejemplo con la forma del Contrato C; después, conectado a la API real. Test mínimo con Vitest.
+Formulario (asunto y descripción) y vista del resultado con los cuatro campos. Primero con respuestas de ejemplo con la forma del Contrato C; después, conectado a la API real. Test mínimo con Vitest.
 Conceptos: formularios en React, estado, tipos de TypeScript, *mocks*.
-Hecho: desde el navegador se escribe un ticket y se ven la categoría y la prioridad devueltas por la API.
+Hecho: desde el navegador se escribe un ticket y se ven el producto, la severidad, la urgencia y la frustración devueltos por la API.
 
 **T-1.13 · Primer despliegue** 🟢 · 1/12 · dep: T-1.11, T-1.12
-Desplegar el backend en Render y el frontend en Vercel (`2_plan.md` §2.6). Medir la memoria que usa el backend.
+Desplegar el backend en Render y el frontend en Vercel (`2_plan.md` §2.6). El frontend llama a la API con `VITE_API_URL`. Medir la memoria que usa el backend.
 Conceptos: despliegue, variables de entorno en producción, límites de los planes gratuitos.
 Hecho: la aplicación funciona en una URL pública (si Syntax lo permite, P-3) y Render queda confirmado en el plan, o sustituido por una alternativa con su motivo.
 
-**T-1.GATE · Nivel 1 · Base** 🟢 · 2/12 · dep: T-1.1 a T-1.13
+**T-1.GATE · Nivel 1 · Base** 🟢 · 2/12 · dep: T-1.1 a T-1.16
 Conceptos: —
 Hecho: gate de la spec §1.2 cumplido, PR `develop` → `main` fusionado, tag `v1-base` y release. `docs/learnings.md` y README actualizados.
 
@@ -164,9 +181,9 @@ Conceptos: ORM, SQLAlchemy, tablas, sesión, SQLite.
 Hecho: tras clasificar un ticket, aparece guardado en la base de datos local; tests en verde.
 
 **T-2.2 · Enrutado al equipo** 🟡 · 3/12 · dep: T-1.GATE
-`services/routing.py` con la tabla categoría → equipo (Contrato D). `classify` devuelve también `team`. Frontend: mostrar el equipo.
+`services/routing.py` con la tabla configurable producto → equipo (D-16, Contrato D); hoy todos los productos van al único equipo. `classify` devuelve también `team`. Frontend: mostrar el equipo.
 Conceptos: reglas de negocio, separación de responsabilidades.
-Hecho: la API y la interfaz muestran el equipo correcto para cada categoría; tests en verde.
+Hecho: la API y la interfaz muestran el equipo de la tabla para cada producto, y cambiar la tabla cambia el equipo sin tocar el código; tests en verde.
 
 **T-2.3 · Tickets similares** 🟡 · 4/12 · dep: T-2.1
 `services/similarity.py` con embeddings (D-9) y `POST /api/tickets/similar`. Ajustar `SIMILARITY_THRESHOLD` con un pequeño conjunto de pares etiquetados a mano. Frontend: mostrar los similares.
@@ -174,9 +191,9 @@ Conceptos: embeddings, similitud coseno, umbral.
 Hecho: la ruta responde según el Contrato C, el umbral elegido y su precisión están anotados en `ml/experiments.md`, y la interfaz muestra los similares.
 
 **T-2.4 · Panel de calidad del modelo** 🟡 · 5/12 · dep: T-1.GATE
-`GET /api/metrics` (Contrato C) y página del panel con Nivo: barras de precision, recall y F1 por categoría, y matriz de confusión como mapa de calor.
+`GET /api/metrics` (Contrato C) y página del panel con Nivo: barras de precision, recall y F1 de cada campo por valor, matriz de confusión de cada campo como mapa de calor y la tabla comparativa de los cuatro enfoques.
 Conceptos: métricas por clase, Nivo, visualización de datos.
-Hecho: el panel muestra las métricas del modelo final y coinciden con `ml/experiments.md`.
+Hecho: el panel muestra las métricas del enfoque elegido y la comparativa, y coinciden con `ml/experiments.md`.
 
 **T-2.GATE · Nivel 2 · Ampliación** 🟡 · 5/12 · dep: T-2.1 a T-2.4
 Conceptos: —
@@ -187,12 +204,12 @@ Hecho: gate de la spec §1.2 cumplido, desplegado, PR `develop` → `main` fusio
 ## Fase 3 — 🟠 Nivel 3 · Avanzado (6/12 – 9/12)
 
 **T-3.1 · Indicador de confianza** 🟠 · 6/12 · dep: T-2.GATE
-`classify` devuelve `confidence` y `needs_review` (D-10). Ajustar `CONFIDENCE_THRESHOLD` con el conjunto de validación. Frontend: aviso visible de "revisión humana".
+`classify` devuelve la confianza de cada campo y `needs_review` (D-10). Ajustar `CONFIDENCE_THRESHOLD` con el conjunto de validación. Frontend: aviso visible de "revisar con prioridad". Si el enfoque elegido es un LLM, aplicar lo decidido en P-12.
 Conceptos: probabilidades de un clasificador, umbral, compromiso entre errores y revisión.
 Hecho: el umbral y el % de errores que quedan marcados están anotados en `ml/experiments.md`; tests en verde.
 
 **T-3.2 · Cliente del LLM** 🟠 · 6/12 · dep: T-2.GATE
-`services/llm.py`: único cliente del LLM, con proveedor configurable (D-12), tiempo máximo y error 503 (Contrato C).
+`services/llm.py`: único cliente del LLM en el backend, con proveedor configurable (D-12), tiempo máximo y error 503 (Contrato C). Si se creó en T-1.11 porque ganó un enfoque LLM, aquí solo se completa el manejo de errores.
 Conceptos: cliente HTTP, configuración, *timeouts*, manejo de errores.
 Hecho: funciona con el proveedor del `.env` y, si el LLM no responde, la API devuelve 503; tests en verde.
 
@@ -204,15 +221,15 @@ Hecho: la interfaz muestra el borrador de respuesta y los resultados del banco d
 **T-3.4 · Estadísticas** 🟠 · 8/12 · dep: T-2.1
 `services/stats.py` con consultas SQL con parámetros (D-14) y `GET /api/stats`. Al arrancar, si la base de datos está vacía, se cargan tickets de ejemplo del dataset.
 Conceptos: SQL (`SELECT`, `GROUP BY`, `COUNT`), consultas parametrizadas, inyección SQL.
-Hecho: la ruta devuelve el volumen por categoría, prioridad y equipo, y el dataset de ejemplo se carga al arrancar con la base de datos vacía; tests en verde.
+Hecho: la ruta devuelve el volumen por producto, severidad, urgencia y frustración, y el dataset de ejemplo se carga al arrancar con la base de datos vacía; tests en verde.
 
 **T-3.5 · Cuadro de mando** 🟠 · 8/12 · dep: T-3.4
-Página con gráficos de Nivo del volumen por categoría, prioridad y equipo.
+Página con gráficos de Nivo del volumen por producto, severidad, urgencia y frustración.
 Conceptos: dashboards, Nivo.
 Hecho: el cuadro de mando muestra los datos de `GET /api/stats`.
 
 **T-3.6 · Despliegue final** 🟠 · 9/12 · dep: T-3.1 a T-3.5
-Desplegar con el proveedor del LLM decidido (P-1). Comprobar toda la aplicación en la URL pública.
+Desplegar con el LLM en la nube como proveedor (R-3). Comprobar toda la aplicación en la URL pública.
 Conceptos: despliegue completo, variables de entorno en producción.
 Hecho: las funcionalidades de los tres niveles funcionan en la versión desplegada.
 
@@ -277,13 +294,13 @@ Ninguno por ahora. Las ideas nuevas se registran como `E-n` en la spec y su issu
 | Día | Trabajo | Cierre |
 |---|---|---|
 | Lun 23/11 | T-0.1, T-0.2 | Specs en `develop` |
-| Mar 24/11 | T-0.3 a T-0.8, T-0.12, T-0.13 | Backend y frontend mínimos |
-| Mié 25/11 | T-0.9 a T-0.11 · **reunión con Syntax** | Fase 0 cerrada |
-| Jue 26/11 | T-1.1 a T-1.4 | Datos manuales listos |
-| Vie 27/11 | T-1.5, T-1.6 · confirmar horas de fin de semana | Dataset completo |
-| Sáb 28/11 | T-1.7, T-1.8, T-1.9 | ⏳ según P-8 |
-| Dom 29/11 | T-1.10 | ⏳ según P-8 |
-| Lun 30/11 | T-1.11, T-1.12 | |
+| Mar 24/11 | T-0.3 a T-0.8, T-0.13 | Backend y frontend mínimos |
+| Mié 25/11 | T-0.12 · **reunión con Syntax** | |
+| Jue 26/11 | T-0.9 a T-0.11 · T-1.1 · T-1.14 · T-1.4 | Fase 0 cerrada · spec v2.0 |
+| Vie 27/11 | T-1.2, T-1.3 · confirmar horas de fin de semana | Datos manuales listos |
+| Sáb 28/11 | T-1.5, T-1.6, T-1.7 | Dataset completo · ⏳ según P-8 |
+| Dom 29/11 | T-1.8, T-1.9, T-1.15, T-1.16 | Cuatro enfoques medidos · ⏳ según P-8 |
+| Lun 30/11 | T-1.10, T-1.11, T-1.12 | Enfoque elegido |
 | Mar 1/12 | T-1.13 | Primer despliegue |
 | Mié 2/12 | T-1.GATE | 🟢 `v1-base` |
 | Jue 3/12 | T-2.1, T-2.2 | |
@@ -300,7 +317,7 @@ Ninguno por ahora. Las ideas nuevas se registran como `E-n` en la spec y su issu
 | Lun 14/12 | T-4.7 | Ensayo final |
 | Mar 15/12 | T-4.8 | **Presentación final (presencial)** |
 
-**Aviso:** antes del código congelado no queda ningún día de colchón, y el 9/12 concentra el cierre del nivel 3 y la entrega. Se revisará el 27/11, al confirmar las horas de fin de semana (P-8), y se aplicará el plan de recorte si es necesario.
+**Aviso:** antes del código congelado no queda ningún día de colchón, y el 9/12 concentra el cierre del nivel 3 y la entrega. El nivel 1 tiene ahora más tareas (cuatro campos y cuatro enfoques). Se revisará el 27/11, al confirmar las horas de fin de semana (P-8), y se aplicará el plan de recorte si es necesario. La próxima reunión con Syntax (P-14) puede requerir adelantar una primera versión de la comparativa.
 
 ---
 
@@ -312,5 +329,17 @@ Si hay retraso, se recorta en este orden:
 2. Tests del frontend con Vitest.
 3. Gráficos de Nivo del cuadro de mando → tabla sencilla con los mismos datos.
 4. Banco de pruebas de la respuesta sugerida → reducido a pocos tickets.
+5. Tickets evaluados con los LLM (enfoques 3 y 4) → un subconjunto del test, si el tiempo o los límites del plan gratuito no permiten el test completo.
 
-**No se recortan:** las funcionalidades de los tres niveles del briefing · el test manual y las métricas · Docker · el despliegue · las reglas de seguridad · la presentación del 10/12 · el vídeo de la demo y el ensayo final.
+**No se recortan:** las funcionalidades de los tres niveles del briefing · el test manual y las métricas · la comparativa entre modelos locales y en la nube (petición de Syntax) · Docker · el despliegue · las reglas de seguridad · la presentación del 10/12 · el vídeo de la demo y el ensayo final.
+
+### Reajuste del 26/11
+
+Tras la reunión con Syntax del 25/11 cambian los campos a predecir y se añade la comparativa de cuatro enfoques (spec v2.0):
+
+- T-0.9, T-0.10 y T-0.11 pasan del 25/11 al 26/11.
+- T-1.1 actualiza la spec, el plan y las tareas.
+- Nuevas tareas: T-1.14 (etiquetas y guía de etiquetado), T-1.15 (LLM local como clasificador) y T-1.16 (LLM en la nube como clasificador). Los IDs existentes se mantienen para no romper las issues.
+- T-1.8 y T-1.9 pasan a ser los enfoques 1 y 2, y T-1.10 compara los cuatro.
+- Se adaptan T-1.2 a T-1.7, T-1.11 a T-1.13, T-2.2, T-2.4, T-3.1, T-3.2, T-3.4, T-3.5 y T-3.6 a los nuevos campos.
+- Lo que se pierde: ningún nivel del briefing. Aumenta el riesgo de tiempo del nivel 1 (R-5).

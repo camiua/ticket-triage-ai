@@ -100,13 +100,15 @@ Formato: CSV, codificación UTF-8, un ticket por fila.
 
 **Productos (provisionales hasta que Syntax confirme la lista, P-4):**
 
-| Producto | Origen |
+Los cinco forman parte de la familia de productos **CxLink** de Syntax, que conecta los sistemas SAP de sus clientes con servicios en la nube. CxLink, Data Lakes e ILM aparecieron en el ejemplo de Syntax (25/11); los cinco son productos públicos de Syntax. La etiqueta se escribe sin el prefijo "CxLink", común a todos.
+
+| Producto | Qué hace |
 |---|---|
-| CxLink | Visto en el ejemplo de Syntax (25/11); producto público de Syntax |
-| Data Lakes | Visto en el ejemplo de Syntax (25/11); escritura por confirmar |
-| ILM | Visto en el ejemplo de Syntax (25/11); significado por confirmar |
-| Gestión de aplicaciones SAP | **Provisional**, basado en los servicios públicos de Syntax |
-| Nube gestionada | **Provisional**, basado en los servicios públicos de Syntax |
+| Archive | Archiva datos antiguos de SAP en la nube para reducir el tamaño de la base de datos |
+| Data Lakes | Extrae datos de SAP a un *data lake* en la nube para analizarlos |
+| Documents | Guarda y gestiona en la nube los documentos de SAP (facturas, PDF, adjuntos) |
+| Backup | Copias de seguridad de los sistemas SAP |
+| ILM | Reglas de retención y borrado de los datos de SAP (*Information Lifecycle Management*) |
 
 **Reglas:**
 - Todos los tickets con `source = manual_test` tienen `split = test`, y el test solo contiene tickets `manual_test`.

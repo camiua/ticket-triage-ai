@@ -33,7 +33,7 @@ jobs:
         run: uv run --frozen ruff check .
 
       - name: Pytest
-        run: uv run --frozen pytest backend/tests
+        run: uv run --frozen pytest backend/tests ml/tests
 
   frontend:
     name: Frontend (ESLint + Build)

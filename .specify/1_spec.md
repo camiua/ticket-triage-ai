@@ -4,15 +4,17 @@
 
 Fuente de verdad del diseño. Si algo de aquí cambia, se actualiza este archivo antes de tocar código. El progreso vive en GitHub Issues y en el tablero, no aquí.
 
-> **Estado:** v1.7 · aprobada con pendientes (23/11/2026). Las decisiones pendientes (§1.9) se completan sin cambiar lo ya aprobado.
+> **Estado:** v2.0 · aprobada con pendientes (26/11/2026). Incorpora lo acordado en la reunión con Syntax del 25/11. Las decisiones pendientes (§1.9) se completan sin cambiar lo ya aprobado.
 
 ---
 
 ## 1.1 Objetivo
 
-**Syntax** es una empresa de servicios IT que implanta, gestiona y da soporte a sistemas empresariales (sobre todo SAP) para otras empresas. Cuando un cliente escribe a soporte, alguien tiene que leer el mensaje, entender de qué trata, decidir su urgencia y enviarlo al equipo correcto. Este primer paso se llama **triaje**. **TriageAI** es una prueba de concepto que automatiza el triaje: recibe el texto de un ticket (asunto y descripción) y propone su **categoría**, su **prioridad** y el **equipo** al que debe derivarse.
+**Syntax** es una empresa de servicios IT que implanta, gestiona y da soporte a sistemas empresariales (sobre todo SAP) para otras empresas. Cuando un cliente escribe a soporte, alguien tiene que leer el mensaje, entender de qué trata y valorar su gravedad antes de atenderlo. Este primer paso se llama **triaje**. **TriageAI** es una prueba de concepto que automatiza el triaje: recibe el texto de un ticket (asunto y descripción) y propone su **producto**, su **severidad**, su **urgencia** y la **frustración** del cliente. Una persona revisa siempre la propuesta: ningún ticket se cierra de forma automática.
 
-**Restricción principal:** coste cero. Todo es gratuito, como pide el briefing. Los portátiles del equipo no tienen GPU dedicada (12 GB de RAM, gráfica integrada).
+Por indicación de Syntax (reunión del 25/11), el proyecto **compara varios modelos**, locales y en la nube, sobre el mismo conjunto de test, y elige el que mejor resultado ofrece.
+
+**Restricción principal:** coste cero. Todo es gratuito, como pide el briefing. Los portátiles del equipo no tienen GPU dedicada (12 GB de RAM, gráfica integrada). Syntax permite usar APIs gratuitas en la nube (25/11).
 
 **Alcance comprometido:** los tres niveles del briefing completos (Base, Ampliación y Avanzado), con Docker y despliegue público.
 
@@ -25,6 +27,7 @@ Fuente de verdad del diseño. Si algo de aquí cambia, se actualiza este archivo
 | País | España |
 | Idioma de los tickets | Español (inglés: pendiente, P-5) |
 | Usuarios | Agentes de soporte de Syntax |
+| Entrada | Una persona escribe el ticket en un formulario (asunto y descripción), como en el sistema actual de Syntax |
 | Datos | Tickets **sintéticos**: no se usan tickets reales (briefing) |
 | Equipo | 2 personas |
 | Disponibilidad | 3 h/día por persona, de lunes a viernes, del 24/11 al 9/12: 11–12 días laborables (~66–72 h en total; el 8/12 es festivo nacional). Fines de semana: también se trabaja; horas por confirmar (P-8) |
@@ -35,9 +38,9 @@ Fuente de verdad del diseño. Si algo de aquí cambia, se actualiza este archivo
 
 | Nivel | Qué añade | Gate | Tag | Milestone |
 |---|---|---|---|---|
-| 🟢 **1 · Base** | Dataset de tickets etiquetado con categoría y prioridad · modelo que predice categoría y prioridad · métricas (accuracy y F1) · interfaz mínima para escribir un ticket y ver la predicción | Desde el frontend se escribe un ticket y la API devuelve categoría y prioridad · métricas registradas sobre el test manual · primera versión desplegada | `v1-base` | Se fija en `3_tasks.md` |
-| 🟡 **2 · Ampliación** | Enrutado automático al equipo · detección de duplicados e incidencias ya conocidas · panel con la calidad del modelo por categoría | La API devuelve el equipo y los tickets similares · el panel muestra precision, recall y F1 por categoría | `v2-ampliacion` | Se fija en `3_tasks.md` |
-| 🟠 **3 · Avanzado** | Respuesta sugerida con un LLM · cuadro de mando con estadísticas (volumen por categoría, prioridad y equipo) · indicador de confianza que deriva a revisión humana los casos dudosos | La API devuelve un borrador de respuesta y la confianza · los casos por debajo del umbral se marcan "revisión humana" · el cuadro de mando muestra las estadísticas | `v3-avanzado` | Se fija en `3_tasks.md` |
+| 🟢 **1 · Base** | Dataset de tickets etiquetado con producto, severidad, urgencia y frustración · **comparativa de cuatro enfoques** (dos modelos de ML entrenados, un LLM local y un LLM en la nube) sobre el test manual · elección del mejor enfoque · interfaz mínima para escribir un ticket y ver la predicción | Desde el frontend se escribe un ticket y la API devuelve los cuatro campos con el enfoque elegido · tabla comparativa registrada · primera versión desplegada | `v1-base` | Se fija en `3_tasks.md` |
+| 🟡 **2 · Ampliación** | Enrutado al equipo mediante una tabla configurable · detección de duplicados e incidencias ya conocidas · panel con la calidad del modelo por campo y por valor | La API devuelve el equipo y los tickets similares · el panel muestra precision, recall y F1 de cada campo | `v2-ampliacion` | Se fija en `3_tasks.md` |
+| 🟠 **3 · Avanzado** | Respuesta sugerida con un LLM · cuadro de mando con estadísticas (volumen por producto, severidad, urgencia y frustración) · indicador de confianza que señala los casos dudosos para revisión prioritaria | La API devuelve un borrador de respuesta y la confianza · los casos por debajo del umbral se marcan "revisar con prioridad" · el cuadro de mando muestra las estadísticas | `v3-avanzado` | Se fija en `3_tasks.md` |
 
 ---
 
@@ -51,14 +54,17 @@ Fuente de verdad del diseño. Si algo de aquí cambia, se actualiza este archivo
 | D-4 | **Docker** desde la fase de arranque | El proyecto arranca igual en cualquier ordenador con un solo comando |
 | D-5 | **Despliegue público** de la aplicación | Permite enseñar la demo con una URL en la exposición y en el portfolio |
 | D-6 | **Datos sintéticos**: tickets semilla escritos a mano y ampliados con un LLM | El briefing indica que no se usan tickets reales; protege la privacidad de los clientes |
-| D-7 | **Conjunto de test escrito a mano**, sin pasar por el LLM, y nunca usado para entrenar | Los tickets generados por un LLM son demasiado "limpios"; medir sobre ellos daría métricas infladas y poco creíbles |
-| D-8 | Clasificación con **scikit-learn**; se comparan al menos dos modelos y se elige por F1 macro en validación | Sugerido en el briefing; ligero, rápido y explicable; funciona sin GPU |
+| D-7 | **Conjunto de test escrito a mano**, sin pasar por el LLM, y nunca usado para entrenar ni para ajustar prompts | Los tickets generados por un LLM son demasiado "limpios"; medir sobre ellos daría métricas infladas y poco creíbles |
+| D-8 | **Comparativa de cuatro enfoques** sobre el mismo test manual: (1) TF-IDF + Regresión Logística, (2) embeddings + Regresión Logística, (3) LLM local con Ollama y (4) LLM en la nube con API gratuita. Se elige el enfoque con mejor F1 macro medio de los cuatro campos; a igualdad, el más rápido. *Revisada el 26/11: antes, dos modelos de scikit-learn* | Syntax pide evaluar modelos locales y en la nube y escoger uno comparando resultados (25/11); el briefing pide entrenar un modelo y medirlo con F1; (1) es el modelo de referencia, sencillo y explicable; (2) capta el significado del texto y funciona sin GPU |
 | D-9 | Duplicados con **embeddings** (`sentence-transformers`) y similitud coseno | Sugerido en el briefing; compara tickets por significado, no solo por palabras |
-| D-10 | La confianza es la **probabilidad del modelo** para la categoría predicha; por debajo de un umbral, el ticket va a revisión humana | Reutiliza el modelo existente sin añadir complejidad; el umbral se ajusta con datos (Contrato D) |
-| D-11 | El LLM **redacta** y el clasificador **decide**: el LLM nunca clasifica | El clasificador es rápido, medible con métricas y siempre devuelve una categoría válida |
-| D-12 | El proveedor del LLM se elige por configuración (`.env`), sin cambiar código | Permite usar Ollama en local y una API gratuita en la versión desplegada (ver P-1) |
+| D-10 | En los modelos de ML, la confianza es la **probabilidad del modelo** para el valor predicho; por debajo de un umbral, el ticket se marca para revisión prioritaria. Si el enfoque elegido es un LLM, se decide cómo medir la confianza (P-12) | Reutiliza el modelo existente sin añadir complejidad; el umbral se ajusta con datos (Contrato D) |
+| D-11 | El LLM **redacta** la respuesta sugerida y **genera** variaciones de tickets; además se evalúa como **clasificador candidato** dentro de la comparativa (D-8). *Revisada el 26/11: antes, el LLM no clasificaba* | Syntax quiere comparar modelos locales y en la nube (25/11); medir los cuatro enfoques con el mismo test permite decidir con datos |
+| D-12 | El proveedor del LLM se elige por configuración (`.env`), sin cambiar código | Permite usar el LLM local y el de la nube con el mismo código, en la comparativa y en el despliegue |
 | D-13 | Persistencia con **SQLAlchemy** y **SQLite**, en local y en la versión desplegada; se elige con `DATABASE_URL`. Al arrancar, si la base de datos está vacía, se carga el dataset de ejemplo | Con el tiempo disponible (R-5), una sola base de datos ahorra configuración y pruebas dobles; la demo funciona igual porque el cuadro de mando nunca sale vacío; SQLAlchemy permite pasar a PostgreSQL cambiando `DATABASE_URL` (E-1). *Cambiada el 23/11: antes SQLite + Supabase* |
 | D-14 | Las consultas de estadísticas se escriben en **SQL**, siempre **con parámetros**; el resto del acceso a datos, con SQLAlchemy | Practicar SQL donde más aporta; evitar la inyección SQL; no escribir a mano lo que la herramienta ya hace bien |
+| D-15 | Se predicen **cuatro campos**: producto, severidad, urgencia y frustración. Severidad, urgencia y frustración usan la escala **baja · media · alta** (propuesta pendiente de validar, P-4) | Son los campos del ejemplo que mostró Syntax (25/11); una sola escala simplifica el etiquetado, el entrenamiento y la presentación |
+| D-16 | El enrutado usa una **tabla configurable** producto → equipo. Hoy todos los productos van al único equipo de soporte | Syntax trabaja con un solo equipo (25/11); la tabla cumple el briefing sin inventar equipos y queda preparada para cuando haya más |
+| D-17 | **Revisión humana siempre**: la herramienta propone y una persona decide; ningún ticket se cierra ni se responde de forma automática | Así trabaja Syntax (25/11); evita que un error del modelo llegue al cliente |
 
 ---
 
@@ -73,28 +79,38 @@ Formato: CSV, codificación UTF-8, un ticket por fila.
 | `id` | texto | Sí | Único. Ej.: `TCK-0001` |
 | `subject` | texto | Sí | 5–120 caracteres |
 | `description` | texto | Sí | 10–2000 caracteres |
-| `category` | texto | Sí | Uno de la lista de categorías (P-4) |
-| `priority` | texto | Sí | Uno de la lista de prioridades (P-4) |
-| `team` | texto | Sí | Uno de la lista de equipos (P-4) |
+| `product` | texto | Sí | Uno de la lista de productos |
+| `severity` | texto | Sí | `baja` · `media` · `alta` |
+| `urgency` | texto | Sí | `baja` · `media` · `alta` |
+| `frustration` | texto | Sí | `baja` · `media` · `alta` |
 | `source` | texto | Sí | `seed` (escrito a mano) · `generated` (LLM) · `manual_test` (test escrito a mano) |
 | `split` | texto | Sí | `train` · `validation` · `test` |
 
+**Qué mide cada campo:**
+
+| Campo | Pregunta que responde | Pistas en el texto |
+|---|---|---|
+| Severidad | ¿Cuánto **impacto** tiene el problema en el negocio? | "nadie puede trabajar", "todo el departamento" frente a "un usuario", "un informe" |
+| Urgencia | ¿Cuánta **prisa** corre resolverlo? | "ya", "hoy", "en 10 minutos" frente a "cuando podáis" |
+| Frustración | ¿Cómo de **molesto** está el cliente? | Mayúsculas, "!!!", "otra vez", "nadie me responde" |
+
+**Productos (provisionales hasta que Syntax confirme la lista, P-4):**
+
+| Producto | Origen |
+|---|---|
+| CxLink | Visto en el ejemplo de Syntax (25/11); producto público de Syntax |
+| Data Lakes | Visto en el ejemplo de Syntax (25/11); escritura por confirmar |
+| ILM | Visto en el ejemplo de Syntax (25/11); significado por confirmar |
+| Gestión de aplicaciones SAP | **Provisional**, basado en los servicios públicos de Syntax |
+| Nube gestionada | **Provisional**, basado en los servicios públicos de Syntax |
+
 **Reglas:**
 - Todos los tickets con `source = manual_test` tienen `split = test`, y el test solo contiene tickets `manual_test`.
-- El test **nunca** se usa para entrenar ni para elegir modelo.
-- La división train/validation usa una semilla fija y está estratificada por categoría.
+- El test **nunca** se usa para entrenar, para elegir modelo ni para ajustar prompts.
+- La división train/validation usa una semilla fija y está estratificada por producto.
 - Sin datos personales reales (nombres, correos, empresas reales de clientes).
-
-**Propuesta provisional de categorías, prioridades y equipos** (del briefing; se valida con Syntax, P-4):
-
-| Categoría | Equipo provisional |
-|---|---|
-| Incidencia técnica | Soporte técnico |
-| Acceso | Cuentas y accesos |
-| Facturación | Facturación |
-| Consulta de uso | Atención al cliente |
-
-Prioridades provisionales: `baja` · `media` · `alta` · `crítica`.
+- La lista de productos y las escalas se guardan en un único archivo de configuración, para cambiarlas sin tocar el código.
+- No se etiqueta el dataset definitivo hasta confirmar los productos (P-4).
 
 ### Contrato C — API
 
@@ -103,11 +119,11 @@ Base: `/api`. Formato: JSON.
 | Método y ruta | Nivel | Entrada | Salida |
 |---|---|---|---|
 | `GET /api/health` | 🟢 | — | `{ "status": "ok" }` |
-| `POST /api/tickets/classify` | 🟢 🟡 🟠 | `{ "subject": str, "description": str }` | `{ "category": str, "priority": str, "team": str, "confidence": float, "needs_review": bool }` |
+| `POST /api/tickets/classify` | 🟢 🟡 🟠 | `{ "subject": str, "description": str }` | `{ "product": str, "severity": str, "urgency": str, "frustration": str, "team": str, "confidence": { "product": float, "severity": float, "urgency": float, "frustration": float }, "needs_review": bool }` |
 | `POST /api/tickets/similar` | 🟡 | `{ "subject": str, "description": str, "top_k": int = 3 }` | `{ "results": [ { "id": str, "subject": str, "similarity": float } ] }` |
-| `GET /api/metrics` | 🟡 | — | Métricas por categoría: `precision`, `recall`, `f1`, `support` |
-| `POST /api/tickets/suggest-reply` | 🟠 | `{ "subject": str, "description": str, "category": str, "priority": str }` | `{ "reply": str }` |
-| `GET /api/stats` | 🟠 | — | Volumen por categoría, prioridad y equipo |
+| `GET /api/metrics` | 🟡 | — | Métricas de cada campo por valor: `precision`, `recall`, `f1`, `support` |
+| `POST /api/tickets/suggest-reply` | 🟠 | `{ "subject": str, "description": str, "product": str, "severity": str, "urgency": str }` | `{ "reply": str }` |
+| `GET /api/stats` | 🟠 | — | Volumen por producto, severidad, urgencia y frustración |
 
 *En el nivel 1, `team`, `confidence` y `needs_review` pueden devolverse vacíos o con valor por defecto; se completan en los niveles 2 y 3.*
 
@@ -123,33 +139,34 @@ Base: `/api`. Formato: JSON.
 
 | Regla | Definición | Valor |
 |---|---|---|
-| Enrutado | Tabla `categoría → equipo` (Contrato A) | P-4 |
-| Revisión humana | `needs_review = true` si `confidence < CONFIDENCE_THRESHOLD` | Se ajusta con el conjunto de validación |
+| Enrutado | Tabla `producto → equipo` (D-16) | Hoy, todos al único equipo de soporte |
+| Revisión prioritaria | `needs_review = true` si la confianza de algún campo es menor que `CONFIDENCE_THRESHOLD` | Se ajusta con el conjunto de validación |
 | Duplicado | Un ticket es "similar" si `similarity ≥ SIMILARITY_THRESHOLD` | Se ajusta con un pequeño conjunto de pares etiquetados |
 | Respuesta sugerida | Siempre en español, tono profesional, sin inventar datos (plazos, nombres, soluciones) que no estén en el ticket | Se comprueba con el banco de pruebas (§1.5) |
+| Clasificación con LLM | El LLM devuelve los cuatro campos en JSON y solo con valores permitidos; si devuelve un valor no permitido, cuenta como error en la comparativa | Se comprueba en código, no solo en el prompt |
 
 ### Contrato F — Configuración (`.env`)
 
 | Variable | Ejemplo | Nivel |
 |---|---|---|
-| `LLM_PROVIDER` | `ollama` | 🟠 |
-| `LLM_MODEL` | `llama3.2:3b` | 🟠 |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | 🟠 |
-| `LLM_API_KEY` | *(vacío; solo si se usa una API, P-1)* | 🟠 |
-| `LLM_TIMEOUT_SECONDS` | `30` | 🟠 |
+| `LLM_PROVIDER` | `ollama` | 🟢 |
+| `LLM_MODEL` | `qwen2.5:3b` | 🟢 |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | 🟢 |
+| `LLM_API_KEY` | *(vacío; solo para el LLM en la nube; es un secreto)* | 🟢 |
+| `LLM_TIMEOUT_SECONDS` | `30` | 🟢 |
 | `CONFIDENCE_THRESHOLD` | `0.6` | 🟠 |
 | `SIMILARITY_THRESHOLD` | `0.8` | 🟡 |
 | `CORS_ORIGINS` | `http://localhost:5173` | 🟢 |
-| `DATABASE_URL` | `sqlite:///./data/triageai.db` | 🟢 |
+| `DATABASE_URL` | `sqlite:///./data/triageai.db` | 🟡 |
 
-*Los valores de ejemplo son orientativos; los umbrales definitivos se fijan con datos.*
+*Los valores de ejemplo son orientativos; los umbrales definitivos se fijan con datos. El proveedor del LLM en la nube se decide en P-13.*
 
 ### Contrato G — Archivos, datos y seguridad
 
-- Los secretos solo van en `.env`, que nunca se sube. `.env.example` lleva las variables con valores vacíos.
+- Los secretos solo van en `.env`, que nunca se sube. `.env.example` lleva las variables con valores vacíos. La clave de la API del LLM en la nube es un secreto.
 - Las consultas SQL escritas a mano usan siempre parámetros, nunca valores insertados en el texto (D-14).
 - El archivo de la base de datos SQLite local no se sube al repositorio.
-- No se usan datos reales de clientes ni de Syntax.
+- No se usan datos reales de clientes ni de Syntax. Al LLM en la nube solo se envían tickets sintéticos.
 - Los modelos entrenados y los archivos pesados no se suben al repositorio sin decidirlo antes en el plan.
 
 ---
@@ -158,15 +175,17 @@ Base: `/api`. Formato: JSON.
 
 | Qué se evalúa | Cómo | Objetivo orientativo |
 |---|---|---|
-| Clasificación de categoría | F1 macro y matriz de confusión sobre el **test manual** | Se fija al medir el primer modelo, antes del gate del nivel 1. Debe superar claramente al **modelo de referencia** |
-| Clasificación de prioridad | F1 macro y matriz de confusión sobre el **test manual** | Se fija al medir el primer modelo, antes del gate del nivel 1. Debe superar claramente al **modelo de referencia** |
-| Comparación de modelos | Al menos 2 modelos, con F1 macro en validación, registrados en una tabla de experimentos | Elegir el mejor con motivo |
+| Comparativa de los cuatro enfoques (D-8) | F1 macro de cada campo y F1 macro medio, sobre el **test manual**, registrados en una tabla de experimentos | Se fija al medir el primer modelo, antes del gate del nivel 1. Cada enfoque debe superar claramente al **modelo de referencia** |
+| Velocidad | Segundos por ticket de cada enfoque, en los portátiles del equipo | Medir y registrar |
+| Coste y límites | Coste por ticket y límites de uso de cada enfoque (cero en local; límites del plan gratuito en la nube) | Medir y registrar |
+| Validez de las respuestas del LLM | % de respuestas con formato JSON correcto y valores permitidos | Medir y registrar |
 | Duplicados | Precisión sobre un conjunto pequeño de pares etiquetados a mano | Se fija tras la primera medición |
-| Indicador de confianza | % de errores que quedan marcados como "revisión humana" | Se fija tras la primera medición |
+| Indicador de confianza | % de errores que quedan marcados para revisión prioritaria | Se fija tras la primera medición |
 | Respuesta sugerida | Banco de pruebas fijo (mismos tickets y mismo prompt), revisado con un checklist: idioma, tono, no inventa datos, relación con el ticket | Se fija tras la primera medición |
-| Velocidad del LLM | Segundos por respuesta en los portátiles del equipo y en la versión desplegada | Medir antes de decidir P-1 |
 
-**Modelo de referencia:** un modelo que siempre predice la clase más frecuente. Sirve para comprobar que el clasificador aprende algo de verdad. Los objetivos no se inventan: se fijan con la primera medición y se anotan aquí con su fecha.
+**Modelo de referencia:** un modelo que siempre predice el valor más frecuente de cada campo. Sirve para comprobar que los enfoques aprenden algo de verdad. Los objetivos no se inventan: se fijan con la primera medición y se anotan aquí con su fecha.
+
+**Frustración:** es el campo más subjetivo. Antes de etiquetar se acuerdan ejemplos de referencia para cada nivel, para que el etiquetado sea coherente entre las dos personas (R-12).
 
 ---
 
@@ -174,19 +193,29 @@ Base: `/api`. Formato: JSON.
 
 | Requisito o criterio | Dónde se cumple |
 |---|---|
-| Crear y etiquetar el conjunto de tickets (categoría y prioridad) | Nivel 1 · D-6 · Contrato A |
+| Crear y etiquetar el conjunto de tickets | Nivel 1 · D-6 · D-15 · Contrato A |
 | No usar tickets reales; ampliar con un LLM gratuito | D-6 · Contrato G |
-| Entrenar un modelo que prediga categoría y prioridad | Nivel 1 · D-8 |
+| Entrenar un modelo que prediga a partir del texto | Nivel 1 · D-8 (enfoques 1 y 2) |
 | Medir la calidad con métricas claras (aciertos y F1) | Nivel 1 · D-7 · §1.5 |
 | Interfaz mínima para escribir un ticket y ver la predicción | Nivel 1 · D-1 · D-2 · Contrato C |
-| Enrutar automáticamente al equipo adecuado | Nivel 2 · Contrato C · Contrato D |
+| Enrutar automáticamente al equipo adecuado | Nivel 2 · D-16 · Contrato D |
 | Detectar duplicados o incidencias ya conocidas | Nivel 2 · D-9 · Contrato C |
-| Panel con la calidad del modelo por categoría | Nivel 2 · `GET /api/metrics` |
+| Panel con la calidad del modelo por categoría | Nivel 2 · `GET /api/metrics` (por campo y valor) |
 | Sugerir una primera respuesta | Nivel 3 · D-11 · D-12 · Contrato C |
 | Cuadro de mando con estadísticas | Nivel 3 · `GET /api/stats` · D-13 · D-14 |
-| Indicador de confianza que derive a revisión humana | Nivel 3 · D-10 · Contrato D |
-| Todo gratuito y ejecutable en local | Restricción principal · D-3 · D-4 · P-1 |
+| Indicador de confianza que derive a revisión humana los casos dudosos | Nivel 3 · D-10 · D-17 · Contrato D |
+| Todo gratuito y ejecutable en local | Restricción principal · D-3 · D-4 · D-8 (enfoques 1–3 en local) |
 | Rúbrica de evaluación | No existe rúbrica de evaluación; la cobertura se basa en los requisitos del briefing (P-7) |
+
+**Peticiones de Syntax (reunión del 25/11):**
+
+| Petición | Dónde se cumple |
+|---|---|
+| Evaluar modelos en local y en la nube y escoger uno comparando resultados | D-8 · §1.5 |
+| Definir la categorización (producto, severidad, urgencia, frustración) | D-15 · Contrato A · P-4 |
+| Escoger los modelos que se van a utilizar | D-8 · P-13 |
+| Un primer ejemplo con varios modelos | ⏳ Para la próxima reunión (P-14) |
+| Revisión humana siempre, sin cierre automático | D-17 · §1.7 |
 
 ---
 
@@ -196,8 +225,8 @@ Base: `/api`. Formato: JSON.
 |---|---|
 | Uso de tickets reales | El briefing lo descarta; privacidad de los clientes |
 | Integración con el sistema de tickets real de Syntax | Es una prueba de concepto; no hay acceso a sus sistemas |
-| Entrenar o ajustar (fine-tuning) un LLM propio | Sin GPU y fuera de las 4 semanas |
-| Envío automático de respuestas al cliente | La respuesta es un borrador que revisa una persona |
+| Entrenar o ajustar (fine-tuning) un LLM o un Transformer propio | Sin GPU y fuera del tiempo disponible |
+| Cierre o respuesta automática de tickets | Syntax trabaja siempre con revisión humana (D-17) |
 | Gestión de usuarios y autenticación | No lo pide el briefing |
 
 **Extras:**
@@ -205,6 +234,7 @@ Base: `/api`. Formato: JSON.
 | # | Extra | Motivo |
 |---|---|---|
 | E-1 | PostgreSQL en Supabase para la versión desplegada | Los datos sobrevivirían a reinicios y despliegues; PostgreSQL aporta valor al portfolio. Solo si sobra tiempo: basta con cambiar `DATABASE_URL` |
+| E-2 | Predecir también la categoría o el tipo de problema | Se mencionó en la reunión del 25/11, pero el ejemplo de Syntax no lo incluye; añade trabajo de etiquetado |
 
 Las ideas nuevas se registran como `E-n` y su issue con la etiqueta `extras`.
 
@@ -214,16 +244,19 @@ Las ideas nuevas se registran como `E-n` y su issue con la etiqueta `extras`.
 
 | # | Riesgo | Impacto | Mitigación |
 |---|---|---|---|
-| R-1 | El LLM local es demasiado lento en portátiles sin GPU | Medio | Medir antes de decidir; modelo pequeño; API gratuita como alternativa (P-1); el LLM solo se usa en el nivel 3 |
+| R-1 | El LLM local es demasiado lento en portátiles sin GPU | Bajo | Medido en T-0.13: ~5 s por respuesta tras la carga inicial; LLM en la nube como alternativa (D-12) |
 | R-2 | La aplicación no cabe en la memoria de un plan gratuito de despliegue | Medio | Desplegar una versión mínima al cerrar el nivel 1, no al final; modelos ligeros |
-| R-3 | El LLM local no se puede desplegar gratis | Medio | Proveedor configurable (D-12); API gratuita en la versión desplegada si Syntax lo permite |
+| R-3 | El LLM local no se puede desplegar gratis | Medio | Proveedor configurable (D-12); en la versión desplegada se usa el LLM en la nube |
 | R-4 | Los datos sintéticos son demasiado limpios y las métricas salen infladas | Alto | Test escrito a mano (D-7); generar tickets con faltas, mensajes cortos y temas mezclados |
-| R-5 | Tiempo muy ajustado: ~66–72 h para tres niveles, React, Docker y despliegue, con el código congelado el 9/12 y la presentación preparada en paralelo | Muy alto | Contrato de API primero para trabajar en paralelo; nivel 1 cerrado el 2/12; horas de fin de semana (P-8); presentación construida de forma progresiva en cada gate; plan de recorte (pulido primero, nunca funcionalidades) |
-| R-6 | Las categorías provisionales no coinciden con las de Syntax | Medio | Validarlas el 25/11 antes de generar el dataset |
+| R-5 | Tiempo muy ajustado: ~66–72 h para tres niveles, cuatro campos, cuatro enfoques, React, Docker y despliegue, con el código congelado el 9/12 | Muy alto | Contrato de API primero para trabajar en paralelo; nivel 1 cerrado el 2/12; horas de fin de semana (P-8); presentación construida de forma progresiva; plan de recorte (pulido primero, nunca funcionalidades) |
+| R-6 | Los productos provisionales no coinciden con los de Syntax | Medio | Pedir la lista a Syntax (P-4); productos en un único archivo de configuración; no etiquetar el dataset definitivo hasta confirmarlos |
 | R-7 | Con 12 GB de RAM, Docker, Ollama, backend, frontend y navegador a la vez van justos | Medio | Ollama fuera de Docker; cerrar lo que no se use; modelo pequeño |
-| R-8 | Las ramas protegidas no están disponibles en un repositorio privado con cuenta gratuita (confirmado el 24/11) | Bajo | Regla del equipo (`2_plan.md` §2.7): nada entra en `main` ni en `develop` sin PR revisado por la otra persona y con el CI en verde |
+| R-8 | Las ramas protegidas no están disponibles en un repositorio privado con cuenta gratuita (confirmado el 24/11) | Bajo | Regla del equipo (`2_plan.md` §2.7) y `no-commit-to-branch` en pre-commit |
 | R-9 | En la versión desplegada, la base de datos SQLite se vacía al reiniciar o redesplegar el servidor | Bajo | Al arrancar se carga el dataset de ejemplo (D-13); los tickets clasificados durante la demo sí aparecen en el cuadro de mando |
-| R-10 | El servidor gratuito se "duerme" sin uso y tarda en responder la primera vez | Medio | Abrir la demo unos minutos antes de cada presentación; demo en local con Docker como plan B; vídeo de la demo (T-4.5) |
+| R-10 | El servidor gratuito se "duerme" sin uso y tarda en responder la primera vez | Medio | Abrir la demo unos minutos antes de cada presentación; demo en local con Docker como plan B; vídeo de la demo |
+| R-11 | Etiquetar cuatro campos por ticket lleva más tiempo que etiquetar dos | Alto | Repartir el etiquetado; el LLM genera las variaciones y estas heredan las etiquetas del ticket semilla |
+| R-12 | La frustración es subjetiva y cada persona puede etiquetarla distinto | Medio | Ejemplos de referencia acordados antes de etiquetar (§1.5); revisión cruzada de una muestra |
+| R-13 | El plan gratuito del LLM en la nube tiene límites de uso | Medio | Medir con un número reducido de tickets; registrar los límites en la comparativa |
 
 ---
 
@@ -231,17 +264,20 @@ Las ideas nuevas se registran como `E-n` y su issue con la etiqueta `extras`.
 
 | # | Decisión | Cuándo se decide |
 |---|---|---|
-| P-1 | LLM local (Ollama) o API gratuita en la nube | Tras medir la velocidad y confirmar con Syntax (25/11) |
-| P-3 | Permiso de Syntax para publicar la demo y el repositorio | Reunión del 25/11 |
-| P-4 | Categorías, prioridades y equipos definitivos | Reunión del 25/11 |
-| P-5 | ¿Tickets también en inglés? | Reunión del 25/11 |
+| P-3 | Permiso de Syntax para publicar la demo y el repositorio | Correo a Syntax o próxima reunión |
+| P-4 | Lista definitiva de los 5 productos y validación de la escala baja · media · alta | Correo a Syntax (productos) y próxima reunión (escala) |
+| P-5 | ¿Tickets también en inglés? | Correo a Syntax o próxima reunión |
 | P-8 | Horas disponibles en los fines de semana (28–29/11 y 5–6/12) y en el festivo del 8/12 | Equipo, viernes 27/11 |
 | P-11 | Confirmar que todos los portátiles del equipo tienen la misma configuración | Equipo |
+| P-12 | Cómo medir la confianza si el enfoque elegido es un LLM | Tras la comparativa (D-8) |
+| P-13 | Qué LLM local y qué proveedor y modelo en la nube se comparan | Antes de la comparativa, con pruebas rápidas |
+| P-14 | Fecha de la próxima reunión con Syntax, en la que se presenta un primer ejemplo con varios modelos | Correo a Syntax |
 
 ### Decisiones resueltas
 
 | # | Decisión | Resolución | Fecha |
 |---|---|---|---|
+| P-1 | LLM local o en la nube | Syntax permite la nube con API gratuita; se evalúan los dos en la comparativa (D-8) | 25/11 |
 | P-2 | Plataforma de despliegue | Render (backend) y Vercel (frontend), ver `2_plan.md` §2.6. Render se confirma en el primer despliegue (T-1.13) | 23/11 |
 | P-6 | Fechas y formato de las presentaciones | 10/12 por la mañana: entrega y presentación de ensayo ante Factoría F5. 15/12: presentación final. Ambas presenciales | 23/11 |
 | P-7 | Rúbrica de evaluación | No existe rúbrica de evaluación. La cobertura (§1.6) se basa en los requisitos del briefing | 23/11 |

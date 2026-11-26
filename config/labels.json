@@ -1,0 +1,7 @@
+{
+  "product": ["Archive", "Data Lakes", "Documents", "Backup", "ILM"],
+  "severity": ["low", "medium", "high"],
+  "urgency": ["low", "medium", "high"],
+  "frustration": ["low", "medium", "high"],
+  "language": ["en", "es"]
+}

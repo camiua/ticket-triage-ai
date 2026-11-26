@@ -2,7 +2,7 @@
 
 Cada tarea se convierte en una issue de GitHub con el mismo ID en el título. **Hecho** = criterio verificable, no "creo que funciona". **Conceptos** = lo que hay que tener claro antes de implementar la tarea.
 
-> **Estado:** v2.0 · aprobado (26/11/2026). El calendario es provisional hasta confirmar las horas de fin de semana (P-8, 27/11).
+> **Estado:** v2.1 · aprobado (26/11/2026). El calendario es provisional hasta confirmar las horas de fin de semana (P-8, 27/11).
 
 Leyenda: 🟢 Nivel 1 · 🟡 Nivel 2 · 🟠 Nivel 3 · 🔐 Seguridad · ⚪ Soporte
 
@@ -94,12 +94,12 @@ Hecho: `config/labels.json` contiene los productos y las escalas del Contrato A,
 **T-1.2 · Tickets semilla** 🟢 · 27/11 · dep: T-1.14
 Escribir a mano tickets semilla de cada producto en `ml/data/seed/`, con el formato del Contrato A (`source = seed`) y siguiendo la guía de etiquetado. Los productos se reparten entre los dos roles. Si la lista de productos (P-4) no está confirmada, se usan los provisionales y se revisa el campo `product` cuando llegue.
 Conceptos: etiquetado de datos, clases equilibradas.
-Hecho: CSV con el número de tickets por producto fijado en T-1.1, que pasa la validación de T-1.4.
+Hecho: CSV con 10 tickets por producto (7 en inglés y 3 en español; 50 en total), con los tres niveles de cada campo representados, que pasa la validación de T-1.4.
 
 **T-1.3 · Test manual** 🟢 · 27/11 · dep: T-1.14
 Escribir a mano el conjunto de test en `ml/data/manual_test/` (`source = manual_test`, `split = test`), con tickets realistas: faltas de ortografía, mensajes cortos y temas mezclados (D-7).
 Conceptos: conjunto de test, fuga de datos (*data leakage*).
-Hecho: CSV con el número de tickets por producto fijado en T-1.1, escrito sin LLM, que pasa la validación de T-1.4.
+Hecho: CSV con 8 tickets por producto (5 en inglés y 3 en español; 40 en total), con los tres niveles de cada campo representados, escrito sin LLM, que pasa la validación de T-1.4.
 
 **T-1.4 · Validación del Contrato A** 🟢 · 26/11 · dep: T-1.14
 Script que comprueba que un CSV cumple el Contrato A (campos, longitudes y valores permitidos, leídos de `config/labels.json`). Con tests.
@@ -107,9 +107,9 @@ Conceptos: validación de datos, pandas.
 Hecho: el script detecta un CSV incorrecto de prueba y `uv run pytest` sale en verde.
 
 **T-1.5 · Generar variaciones con el LLM** 🟢 · 28/11 · dep: T-1.2, T-1.4
-`ml/src/generate_data.py`: a partir de los tickets semilla, genera variaciones realistas con el LLM (`source = generated`), que heredan las etiquetas del ticket semilla. El prompt se guarda en `ml/prompts/`. Las variaciones pasan la validación de T-1.4. Con un LLM local sin GPU la generación puede tardar horas (R-1): se ejecuta en segundo plano o con el LLM en la nube.
+`ml/src/generate_data.py`: a partir de los tickets semilla, genera variaciones realistas con el LLM (`source = generated`), en el mismo idioma del ticket semilla y con sus mismas etiquetas. El prompt se guarda en `ml/prompts/`. Las variaciones pasan la validación de T-1.4. Con un LLM local sin GPU la generación puede tardar horas (R-1): se ejecuta en segundo plano o con el LLM en la nube.
 Conceptos: generación de datos sintéticos, prompts, diversidad de los datos.
-Hecho: dataset en `ml/data/processed/` que cumple el Contrato A, con el número de tickets por producto anotado en `ml/experiments.md`.
+Hecho: dataset en `ml/data/processed/` que cumple el Contrato A, con el número de tickets por producto y por idioma anotado en `ml/experiments.md`.
 
 **T-1.6 · División train / validation** 🟢 · 28/11 · dep: T-1.5
 `ml/src/split.py`: división estratificada por producto con semilla fija. Un test comprueba que ningún ticket del test manual está en train ni en validation.
@@ -117,7 +117,7 @@ Conceptos: train, validation y test; estratificación; semilla.
 Hecho: archivos de train y validation generados y el test de fuga de datos en verde.
 
 **T-1.7 · Modelo de referencia y evaluación** 🟢 · 28/11 · dep: T-1.6
-`ml/src/evaluate.py`: F1 macro y matriz de confusión de cada uno de los cuatro campos, y F1 macro medio, sobre validation y test; segundos por ticket. Incluye el modelo de referencia que siempre predice el valor más frecuente de cada campo (§1.5). Sirve para los cuatro enfoques.
+`ml/src/evaluate.py`: F1 macro y matriz de confusión de cada uno de los cuatro campos, y F1 macro medio, sobre validation y test; F1 macro medio por idioma; segundos por ticket. Incluye el modelo de referencia que siempre predice el valor más frecuente de cada campo (§1.5). Sirve para los cuatro enfoques.
 Conceptos: F1 macro, accuracy, matriz de confusión, clasificación multisalida, modelo de referencia.
 Hecho: resultados del modelo de referencia anotados en `ml/experiments.md`.
 
@@ -129,7 +129,7 @@ Hecho: resultados en validation anotados en `ml/experiments.md` y reproducibles 
 
 **T-1.9 · Enfoque 2 · Embeddings + Regresión Logística** 🟢 · 29/11 · dep: T-1.7
 Rol: B (label `rol-b`).
-Entrenar y evaluar el enfoque 2 para los cuatro campos, con embeddings de `sentence-transformers` (D-8).
+Entrenar y evaluar el enfoque 2 para los cuatro campos, con embeddings de un modelo multilingüe de `sentence-transformers` (D-8, D-9).
 Conceptos: embeddings, `sentence-transformers`, Regresión Logística.
 Hecho: resultados en validation anotados en `ml/experiments.md` y reproducibles con la semilla.
 
@@ -343,3 +343,4 @@ Tras la reunión con Syntax del 25/11 cambian los campos a predecir y se añade 
 - T-1.8 y T-1.9 pasan a ser los enfoques 1 y 2, y T-1.10 compara los cuatro.
 - Se adaptan T-1.2 a T-1.7, T-1.11 a T-1.13, T-2.2, T-2.4, T-3.1, T-3.2, T-3.4, T-3.5 y T-3.6 a los nuevos campos.
 - Lo que se pierde: ningún nivel del briefing. Aumenta el riesgo de tiempo del nivel 1 (R-5).
+- Idiomas (spec v2.1): los tickets de Syntax llegan en inglés y el equipo trabaja en inglés y en español (D-18); la interfaz pasa a inglés (D-19). Se fijan las cantidades de T-1.2 y T-1.3. No cambia el calendario.

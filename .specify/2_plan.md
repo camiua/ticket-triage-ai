@@ -2,7 +2,7 @@
 
 Repo: `ticket-triage-ai` · rama de trabajo: `develop` · rama estable: `main`
 
-> **Estado:** v2.0 · aprobado (26/11/2026). Adapta el plan a la spec v2.0 (cuatro campos y comparativa de cuatro enfoques).
+> **Estado:** v2.1 · aprobado (26/11/2026). Adapta el plan a la spec v2.1 (cuatro campos, comparativa de cuatro enfoques y tickets en inglés y en español).
 > Desarrolla cómo se construye lo definido en `.specify/1_spec.md`. Si algo de aquí contradice la spec, manda la spec.
 
 ---
@@ -29,7 +29,7 @@ Repo: `ticket-triage-ai` · rama de trabajo: `develop` · rama estable: `main`
 | Acceso a datos | SQLAlchemy | D-13 · D-14 |
 | Base de datos | SQLite (local y desplegado) | D-13 |
 | Datos y ML | pandas · scikit-learn · joblib | D-8 |
-| Embeddings | sentence-transformers: enfoque 2 de la comparativa (nivel 1) y duplicados (nivel 2) | D-8 · D-9 |
+| Embeddings | sentence-transformers con un modelo multilingüe: enfoque 2 de la comparativa (nivel 1) y duplicados (nivel 2) | D-8 · D-9 · D-18 |
 | LLM | Ollama (local) y una API gratuita en la nube (proveedor por decidir, P-13), según `LLM_PROVIDER` | D-8 · D-11 · D-12 |
 | Notebooks | Jupyter (solo exploración) | — |
 | Frontend | React + TypeScript + Vite | D-2 |
@@ -133,7 +133,7 @@ ticket-triage-ai/
 | Test manual (ML) | `ml/data/manual_test/` solo se lee en `evaluate.py`. Un test comprueba que no entra en el entrenamiento. Tampoco se usa para ajustar los prompts del LLM (D-7) |
 | Experimentos (ML) | Cada experimento se anota en `ml/experiments.md`: fecha, enfoque, modelo o prompt, parámetros, datos usados, F1 macro de cada campo, segundos por ticket y, en el LLM, % de respuestas válidas |
 | Salida del LLM | La clasificación con LLM se pide en JSON y se valida en código contra `config/labels.json`; un valor no permitido cuenta como error (Contrato D) |
-| Idiomas | Código, ramas y nombres de archivo en inglés. Commits, issues, PR, documentación e interfaz en español |
+| Idiomas | Código, ramas, nombres de archivo e interfaz en inglés (D-19). Commits, issues, PR y documentación en español |
 
 ---
 
@@ -146,7 +146,7 @@ ticket-triage-ai/
 | Trabajo en paralelo | Mientras la API no esté lista, el frontend usa respuestas de ejemplo con la forma del Contrato C |
 | Estados visibles | Cada llamada muestra carga, error y resultado |
 | Variables públicas | Toda variable `VITE_` es pública: nunca lleva secretos. Solo `VITE_API_URL` |
-| Interfaz | En español. Diseño limpio y sencillo; el pulido visual va al final (plan de recorte) |
+| Interfaz | En inglés (D-19). Diseño limpio y sencillo; el pulido visual va al final (plan de recorte) |
 
 ---
 

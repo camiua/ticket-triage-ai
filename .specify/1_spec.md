@@ -4,7 +4,7 @@
 
 Fuente de verdad del diseño. Si algo de aquí cambia, se actualiza este archivo antes de tocar código. El progreso vive en GitHub Issues y en el tablero, no aquí.
 
-> **Estado:** v2.0 · aprobada con pendientes (26/11/2026). Incorpora lo acordado en la reunión con Syntax del 25/11. Las decisiones pendientes (§1.9) se completan sin cambiar lo ya aprobado.
+> **Estado:** v2.1 · aprobada con pendientes (26/11/2026). Incorpora lo acordado en la reunión con Syntax del 25/11 y la decisión sobre los idiomas (D-18, D-19). Las decisiones pendientes (§1.9) se completan sin cambiar lo ya aprobado.
 
 ---
 
@@ -25,7 +25,8 @@ Por indicación de Syntax (reunión del 25/11), el proyecto **compara varios mod
 | Aspecto | Valor |
 |---|---|
 | País | España |
-| Idioma de los tickets | Español (inglés: pendiente, P-5) |
+| Idioma de los tickets | Inglés (idioma de los tickets de Syntax) y español (D-18) |
+| Idioma de la interfaz | Inglés (D-19) |
 | Usuarios | Agentes de soporte de Syntax |
 | Entrada | Una persona escribe el ticket en un formulario (asunto y descripción), como en el sistema actual de Syntax |
 | Datos | Tickets **sintéticos**: no se usan tickets reales (briefing) |
@@ -56,15 +57,17 @@ Por indicación de Syntax (reunión del 25/11), el proyecto **compara varios mod
 | D-6 | **Datos sintéticos**: tickets semilla escritos a mano y ampliados con un LLM | El briefing indica que no se usan tickets reales; protege la privacidad de los clientes |
 | D-7 | **Conjunto de test escrito a mano**, sin pasar por el LLM, y nunca usado para entrenar ni para ajustar prompts | Los tickets generados por un LLM son demasiado "limpios"; medir sobre ellos daría métricas infladas y poco creíbles |
 | D-8 | **Comparativa de cuatro enfoques** sobre el mismo test manual: (1) TF-IDF + Regresión Logística, (2) embeddings + Regresión Logística, (3) LLM local con Ollama y (4) LLM en la nube con API gratuita. Se elige el enfoque con mejor F1 macro medio de los cuatro campos; a igualdad, el más rápido. *Revisada el 26/11: antes, dos modelos de scikit-learn* | Syntax pide evaluar modelos locales y en la nube y escoger uno comparando resultados (25/11); el briefing pide entrenar un modelo y medirlo con F1; (1) es el modelo de referencia, sencillo y explicable; (2) capta el significado del texto y funciona sin GPU |
-| D-9 | Duplicados con **embeddings** (`sentence-transformers`) y similitud coseno | Sugerido en el briefing; compara tickets por significado, no solo por palabras |
+| D-9 | Duplicados con **embeddings** (`sentence-transformers`) de un modelo **multilingüe** y similitud coseno | Sugerido en el briefing; compara tickets por significado, no solo por palabras; el modelo multilingüe relaciona tickets en inglés y en español (D-18) |
 | D-10 | En los modelos de ML, la confianza es la **probabilidad del modelo** para el valor predicho; por debajo de un umbral, el ticket se marca para revisión prioritaria. Si el enfoque elegido es un LLM, se decide cómo medir la confianza (P-12) | Reutiliza el modelo existente sin añadir complejidad; el umbral se ajusta con datos (Contrato D) |
 | D-11 | El LLM **redacta** la respuesta sugerida y **genera** variaciones de tickets; además se evalúa como **clasificador candidato** dentro de la comparativa (D-8). *Revisada el 26/11: antes, el LLM no clasificaba* | Syntax quiere comparar modelos locales y en la nube (25/11); medir los cuatro enfoques con el mismo test permite decidir con datos |
 | D-12 | El proveedor del LLM se elige por configuración (`.env`), sin cambiar código | Permite usar el LLM local y el de la nube con el mismo código, en la comparativa y en el despliegue |
 | D-13 | Persistencia con **SQLAlchemy** y **SQLite**, en local y en la versión desplegada; se elige con `DATABASE_URL`. Al arrancar, si la base de datos está vacía, se carga el dataset de ejemplo | Con el tiempo disponible (R-5), una sola base de datos ahorra configuración y pruebas dobles; la demo funciona igual porque el cuadro de mando nunca sale vacío; SQLAlchemy permite pasar a PostgreSQL cambiando `DATABASE_URL` (E-1). *Cambiada el 23/11: antes SQLite + Supabase* |
 | D-14 | Las consultas de estadísticas se escriben en **SQL**, siempre **con parámetros**; el resto del acceso a datos, con SQLAlchemy | Practicar SQL donde más aporta; evitar la inyección SQL; no escribir a mano lo que la herramienta ya hace bien |
-| D-15 | Se predicen **cuatro campos**: producto, severidad, urgencia y frustración. Severidad, urgencia y frustración usan la escala **baja · media · alta** (propuesta pendiente de validar, P-4) | Son los campos del ejemplo que mostró Syntax (25/11); una sola escala simplifica el etiquetado, el entrenamiento y la presentación |
+| D-15 | Se predicen **cuatro campos**: producto, severidad, urgencia y frustración. Severidad, urgencia y frustración usan la escala **low · medium · high** (propuesta pendiente de validar, P-4) | Son los campos del ejemplo que mostró Syntax (25/11); una sola escala simplifica el etiquetado, el entrenamiento y la presentación |
 | D-16 | El enrutado usa una **tabla configurable** producto → equipo. Hoy todos los productos van al único equipo de soporte | Syntax trabaja con un solo equipo (25/11); la tabla cumple el briefing sin inventar equipos y queda preparada para cuando haya más |
 | D-17 | **Revisión humana siempre**: la herramienta propone y una persona decide; ningún ticket se cierra ni se responde de forma automática | Así trabaja Syntax (25/11); evita que un error del modelo llegue al cliente |
+| D-18 | TriageAI trabaja con tickets en **inglés y en español**, con más peso del inglés en el dataset (Contrato A) | Los tickets de Syntax llegan en inglés (25/11); su sistema actual también admite consultas en español, y cubrir los dos idiomas hace la herramienta más útil |
+| D-19 | La **interfaz** y los **valores de las etiquetas** (`low` · `medium` · `high`) están en **inglés**. La documentación, los commits, las issues y la presentación siguen en español | Coherente con los tickets y las respuestas sugeridas, que están mayoritariamente en inglés; más cercana al trabajo diario de Syntax |
 
 ---
 
@@ -80,9 +83,10 @@ Formato: CSV, codificación UTF-8, un ticket por fila.
 | `subject` | texto | Sí | 5–120 caracteres |
 | `description` | texto | Sí | 10–2000 caracteres |
 | `product` | texto | Sí | Uno de la lista de productos |
-| `severity` | texto | Sí | `baja` · `media` · `alta` |
-| `urgency` | texto | Sí | `baja` · `media` · `alta` |
-| `frustration` | texto | Sí | `baja` · `media` · `alta` |
+| `severity` | texto | Sí | `low` · `medium` · `high` |
+| `urgency` | texto | Sí | `low` · `medium` · `high` |
+| `frustration` | texto | Sí | `low` · `medium` · `high` |
+| `language` | texto | Sí | `en` (inglés) · `es` (español) |
 | `source` | texto | Sí | `seed` (escrito a mano) · `generated` (LLM) · `manual_test` (test escrito a mano) |
 | `split` | texto | Sí | `train` · `validation` · `test` |
 
@@ -108,6 +112,8 @@ Formato: CSV, codificación UTF-8, un ticket por fila.
 - Todos los tickets con `source = manual_test` tienen `split = test`, y el test solo contiene tickets `manual_test`.
 - El test **nunca** se usa para entrenar, para elegir modelo ni para ajustar prompts.
 - La división train/validation usa una semilla fija y está estratificada por producto.
+- **Tickets escritos a mano, por producto:** 10 semillas (7 en inglés y 3 en español) y 8 de test manual (5 en inglés y 3 en español). En total, 50 semillas y 40 de test (D-18).
+- En los dos conjuntos aparecen los tres niveles de severidad, urgencia y frustración.
 - Sin datos personales reales (nombres, correos, empresas reales de clientes).
 - La lista de productos y las escalas se guardan en un único archivo de configuración, para cambiarlas sin tocar el código.
 - No se etiqueta el dataset definitivo hasta confirmar los productos (P-4).
@@ -142,7 +148,7 @@ Base: `/api`. Formato: JSON.
 | Enrutado | Tabla `producto → equipo` (D-16) | Hoy, todos al único equipo de soporte |
 | Revisión prioritaria | `needs_review = true` si la confianza de algún campo es menor que `CONFIDENCE_THRESHOLD` | Se ajusta con el conjunto de validación |
 | Duplicado | Un ticket es "similar" si `similarity ≥ SIMILARITY_THRESHOLD` | Se ajusta con un pequeño conjunto de pares etiquetados |
-| Respuesta sugerida | Siempre en español, tono profesional, sin inventar datos (plazos, nombres, soluciones) que no estén en el ticket | Se comprueba con el banco de pruebas (§1.5) |
+| Respuesta sugerida | En el idioma del ticket, tono profesional, sin inventar datos (plazos, nombres, soluciones) que no estén en el ticket | Se comprueba con el banco de pruebas (§1.5) |
 | Clasificación con LLM | El LLM devuelve los cuatro campos en JSON y solo con valores permitidos; si devuelve un valor no permitido, cuenta como error en la comparativa | Se comprueba en código, no solo en el prompt |
 
 ### Contrato F — Configuración (`.env`)
@@ -176,6 +182,7 @@ Base: `/api`. Formato: JSON.
 | Qué se evalúa | Cómo | Objetivo orientativo |
 |---|---|---|
 | Comparativa de los cuatro enfoques (D-8) | F1 macro de cada campo y F1 macro medio, sobre el **test manual**, registrados en una tabla de experimentos | Se fija al medir el primer modelo, antes del gate del nivel 1. Cada enfoque debe superar claramente al **modelo de referencia** |
+| Rendimiento por idioma | F1 macro medio de cada enfoque por idioma (inglés y español) sobre el test manual | Medir y registrar |
 | Velocidad | Segundos por ticket de cada enfoque, en los portátiles del equipo | Medir y registrar |
 | Coste y límites | Coste por ticket y límites de uso de cada enfoque (cero en local; límites del plan gratuito en la nube) | Medir y registrar |
 | Validez de las respuestas del LLM | % de respuestas con formato JSON correcto y valores permitidos | Medir y registrar |
@@ -257,6 +264,7 @@ Las ideas nuevas se registran como `E-n` y su issue con la etiqueta `extras`.
 | R-11 | Etiquetar cuatro campos por ticket lleva más tiempo que etiquetar dos | Alto | Repartir el etiquetado; el LLM genera las variaciones y estas heredan las etiquetas del ticket semilla |
 | R-12 | La frustración es subjetiva y cada persona puede etiquetarla distinto | Medio | Ejemplos de referencia acordados antes de etiquetar (§1.5); revisión cruzada de una muestra |
 | R-13 | El plan gratuito del LLM en la nube tiene límites de uso | Medio | Medir con un número reducido de tickets; registrar los límites en la comparativa |
+| R-14 | Con menos ejemplos en español, el rendimiento en español es más bajo | Medio | F1 por idioma (§1.5); modelo de embeddings multilingüe (D-9); ajustar la proporción si la diferencia es grande |
 
 ---
 
@@ -265,8 +273,7 @@ Las ideas nuevas se registran como `E-n` y su issue con la etiqueta `extras`.
 | # | Decisión | Cuándo se decide |
 |---|---|---|
 | P-3 | Permiso de Syntax para publicar la demo y el repositorio | Correo a Syntax o próxima reunión |
-| P-4 | Lista definitiva de los 5 productos y validación de la escala baja · media · alta | Correo a Syntax (productos) y próxima reunión (escala) |
-| P-5 | ¿Tickets también en inglés? | Correo a Syntax o próxima reunión |
+| P-4 | Lista definitiva de los 5 productos y validación de la escala low · medium · high | Correo a Syntax (productos) y próxima reunión (escala) |
 | P-8 | Horas disponibles en los fines de semana (28–29/11 y 5–6/12) y en el festivo del 8/12 | Equipo, viernes 27/11 |
 | P-11 | Confirmar que todos los portátiles del equipo tienen la misma configuración | Equipo |
 | P-12 | Cómo medir la confianza si el enfoque elegido es un LLM | Tras la comparativa (D-8) |
@@ -279,6 +286,7 @@ Las ideas nuevas se registran como `E-n` y su issue con la etiqueta `extras`.
 |---|---|---|---|
 | P-1 | LLM local o en la nube | Syntax permite la nube con API gratuita; se evalúan los dos en la comparativa (D-8) | 25/11 |
 | P-2 | Plataforma de despliegue | Render (backend) y Vercel (frontend), ver `2_plan.md` §2.6. Render se confirma en el primer despliegue (T-1.13) | 23/11 |
+| P-5 | Idioma de los tickets | Los tickets de Syntax llegan en inglés (reunión del 25/11). El equipo decide trabajar en inglés y en español (D-18) | 26/11 |
 | P-6 | Fechas y formato de las presentaciones | 10/12 por la mañana: entrega y presentación de ensayo ante Factoría F5. 15/12: presentación final. Ambas presenciales | 23/11 |
 | P-7 | Rúbrica de evaluación | No existe rúbrica de evaluación. La cobertura (§1.6) se basa en los requisitos del briefing | 23/11 |
 | P-9 | Protección de ramas | Regla del equipo (`2_plan.md` §2.7): GitHub no aplica reglas de protección en repositorios privados con cuenta gratuita | 24/11 |

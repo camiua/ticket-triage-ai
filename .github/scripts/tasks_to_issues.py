@@ -3,8 +3,11 @@
 Uso (desde la raíz del repositorio):
     python .github/scripts/tasks_to_issues.py --dry-run   # muestra lo que haría, sin cambiar nada
     python .github/scripts/tasks_to_issues.py             # crea en GitHub lo que falte
+    python .github/scripts/tasks_to_issues.py --update    # además, actualiza las issues abiertas que han cambiado
 
 Es idempotente: si un label, un milestone o una issue ya existen, no los duplica.
+Con --update, el título y el cuerpo de las issues abiertas se reescriben a partir de 3_tasks.md.
+Las issues cerradas no se tocan, y una casilla "Hecho" ya marcada se mantiene marcada.
 Requiere GitHub CLI (`gh`) instalado y con la sesión iniciada.
 """
 
@@ -67,6 +70,7 @@ class Task:
     concepts: str
     done: str
     role: str | None
+    done_checked: bool = False
 
 
 def run_gh(args: list[str]) -> str:
@@ -126,7 +130,9 @@ def issue_body(task: Task) -> str:
             task.concepts or "—",
             "",
             "## Hecho",
-            f"- [ ] {task.done}" if task.done else "—",
+            f"- [{'x' if task.done_checked else ' '}] {task.done}"
+            if task.done
+            else "—",
             "",
             "## Dependencias",
             task.deps or "—",
@@ -184,49 +190,122 @@ def sync_milestones(dry_run: bool) -> None:
             )
 
 
-def existing_issue_ids() -> set[str]:
-    """IDs de tareas que ya tienen issue (abierta o cerrada), según el inicio del título."""
+@dataclass
+class Issue:
+    number: int
+    title: str
+    body: str
+    state: str
+
+
+def existing_issues() -> dict[str, Issue]:
+    """Issues que ya existen (abiertas o cerradas), por ID de tarea según el inicio del título."""
     data = json.loads(
-        run_gh(["issue", "list", "--state", "all", "--limit", "500", "--json", "title"])
+        run_gh(
+            [
+                "issue",
+                "list",
+                "--state",
+                "all",
+                "--limit",
+                "500",
+                "--json",
+                "number,title,body,state",
+            ]
+        )
     )
-    return {issue["title"].split(" · ")[0] for issue in data}
+    issues: dict[str, Issue] = {}
+    for item in data:
+        task_id = item["title"].split(" · ")[0]
+        if task_id in issues:
+            print(
+                f"  AVISO: hay más de una issue para {task_id}; se usa la #{issues[task_id].number}"
+            )
+            continue
+        issues[task_id] = Issue(
+            item["number"], item["title"], item["body"], item["state"]
+        )
+    return issues
 
 
-def sync_issues(tasks: list[Task], dry_run: bool) -> None:
-    existing = set() if dry_run else existing_issue_ids()
+def write_body(task: Task) -> str:
+    """Escribe el cuerpo en un archivo temporal (evita problemas con tildes y saltos de línea)."""
+    with tempfile.NamedTemporaryFile(
+        "w", suffix=".md", delete=False, encoding="utf-8"
+    ) as tmp:
+        tmp.write(issue_body(task))
+    return tmp.name
+
+
+def create_issue(task: Task, title: str, dry_run: bool) -> None:
+    phase_label, milestone, _ = PHASES[task.phase]
+    labels = [phase_label]
+    if task.id.endswith("GATE"):
+        labels.append("gate")
+    if task.role:
+        labels.append(task.role)
+    print(f"  issue     {title}  [{', '.join(labels)}] (nueva)")
+    if dry_run:
+        return
+    body_file = write_body(task)
+    run_gh(
+        [
+            "issue",
+            "create",
+            "--title",
+            title,
+            "--body-file",
+            body_file,
+            "--label",
+            ",".join(labels),
+            "--milestone",
+            milestone,
+        ]
+    )
+    Path(body_file).unlink()
+
+
+def update_issue(task: Task, title: str, issue: Issue, dry_run: bool) -> None:
+    """Reescribe el título y el cuerpo de una issue abierta si han cambiado en 3_tasks.md."""
+    # Si en GitHub ya se marcó la casilla "Hecho", se conserva marcada.
+    if "- [x]" in issue.body and task.done:
+        task.done_checked = True
+    new_body = issue_body(task)
+    changes = []
+    if issue.title != title:
+        changes.append("título")
+    # GitHub puede devolver los saltos de línea como \r\n: se normalizan antes de comparar.
+    if issue.body.replace("\r\n", "\n").strip() != new_body.strip():
+        changes.append("cuerpo")
+    if not changes:
+        print(f"  issue     #{issue.number} {title} (sin cambios)")
+        return
+    print(f"  issue     #{issue.number} {title} (se actualiza: {', '.join(changes)})")
+    if issue.title != title:
+        print(f"              antes: {issue.title}")
+    if dry_run:
+        return
+    body_file = write_body(task)
+    run_gh(
+        ["issue", "edit", str(issue.number), "--title", title, "--body-file", body_file]
+    )
+    Path(body_file).unlink()
+
+
+def sync_issues(tasks: list[Task], dry_run: bool, update: bool) -> None:
+    # Leer las issues no cambia nada en GitHub, así que también se hace en la simulación.
+    issues = existing_issues()
     for task in tasks:
         title = f"{task.id} · {task.title}"
-        if task.id in existing:
-            print(f"  issue     {title} (ya existe)")
-            continue
-        phase_label, milestone, _ = PHASES[task.phase]
-        labels = [phase_label]
-        if task.id.endswith("GATE"):
-            labels.append("gate")
-        if task.role:
-            labels.append(task.role)
-        print(f"  issue     {title}  [{', '.join(labels)}]")
-        if not dry_run:
-            # El cuerpo va en un archivo temporal para evitar problemas con tildes y saltos de línea.
-            with tempfile.NamedTemporaryFile(
-                "w", suffix=".md", delete=False, encoding="utf-8"
-            ) as tmp:
-                tmp.write(issue_body(task))
-            run_gh(
-                [
-                    "issue",
-                    "create",
-                    "--title",
-                    title,
-                    "--body-file",
-                    tmp.name,
-                    "--label",
-                    ",".join(labels),
-                    "--milestone",
-                    milestone,
-                ]
-            )
-            Path(tmp.name).unlink()
+        issue = issues.get(task.id)
+        if issue is None:
+            create_issue(task, title, dry_run)
+        elif not update:
+            print(f"  issue     #{issue.number} {title} (ya existe)")
+        elif issue.state != "OPEN":
+            print(f"  issue     #{issue.number} {title} (cerrada, no se toca)")
+        else:
+            update_issue(task, title, issue, dry_run)
 
 
 def main() -> None:
@@ -237,6 +316,11 @@ def main() -> None:
         "--dry-run",
         action="store_true",
         help="muestra lo que haría, sin cambiar nada en GitHub",
+    )
+    parser.add_argument(
+        "--update",
+        action="store_true",
+        help="actualiza el título y el cuerpo de las issues abiertas que han cambiado",
     )
     args = parser.parse_args()
 
@@ -254,7 +338,7 @@ def main() -> None:
     print("\nMilestones:")
     sync_milestones(args.dry_run)
     print("\nIssues:")
-    sync_issues(tasks, args.dry_run)
+    sync_issues(tasks, args.dry_run, args.update)
     print("\nListo.")
 
 

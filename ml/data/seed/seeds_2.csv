@@ -1,0 +1,26 @@
+id,subject,description,product,severity,urgency,frustration,language,source,split
+TCK-0026,"Documents not opening","I cannot open the documents shared by my team. The page loads but the files never appear.",Documents,medium,low,low,en,seed,train
+TCK-0027,"Error uploading PDF","Every time I upload a PDF, the system shows an error and the document is not saved.",Documents,medium,low,medium,en,seed,train
+TCK-0028,"Missing shared folder","The shared folder for the Finance team has disappeared from my account. Other colleagues can still see it.",Documents,low,low,low,en,seed,train
+TCK-0029,"Slow document search","Searching for files takes much longer than usual. Sometimes the results do not load at all.",Documents,low,low,low,en,seed,train
+TCK-0030,"Cannot edit a document","I can open the file but the edit option is disabled, even though I have editing permissions.",Documents,medium,low,low,en,seed,train
+TCK-0031,"Duplicate documents","Several documents appear twice in the same folder after yesterday's update.",Documents,low,low,low,en,seed,train
+TCK-0032,"Access denied to reports","I receive an access denied message when trying to open the monthly reports. I need them for today's meeting.",Documents,medium,high,low,en,seed,train
+TCK-0033,"Error al descargar documentos","Desde esta mañana intento descargar varios documentos y la descarga se queda bloqueada.",Documents,medium,low,low,es,seed,train
+TCK-0034,"No aparecen mis carpetas","He entrado en Documents y no encuentro dos carpetas que utilizo diariamente.",Documents,low,low,low,es,seed,train
+TCK-0035,"Problema con los permisos","No puedo editar un documento compartido. Antes podía hacerlo y ahora solo me permite visualizarlo. Esto es inaceptable.",Documents,medium,low,high,es,seed,train
+TCK-0036,"Backup failed last night","The backup job failed last night and we cannot find the latest copy of our files.",Backup,high,low,low,en,seed,train
+TCK-0037,"Backup taking too long","The scheduled backup has been running for several hours and has not finished yet.",Backup,low,low,low,en,seed,train
+TCK-0038,"Restore operation failed","I tried to restore a folder from yesterday's backup but the operation returned an error.",Backup,medium,low,low,en,seed,train
+TCK-0039,"Missing backup files","Some files are missing from the latest backup. We need to understand why they were not included.",Backup,high,low,low,en,seed,train
+TCK-0040,"Backup storage almost full","We received a notification that backup storage is almost full. New backup jobs may be affected.",Backup,low,low,low,en,seed,train
+TCK-0041,"Repeated backup errors","The same backup task has failed three times this week. I have already restarted it twice and we need it working before the next backup window. This is unacceptable.",Backup,medium,medium,high,en,seed,train
+TCK-0042,"Incorrect backup schedule","The backup started during working hours instead of running overnight as configured.",Backup,low,low,low,en,seed,train
+TCK-0043,"No se completa la copia","La copia de seguridad de anoche aparece como fallida y no sabemos si tenemos los archivos actualizados.",Backup,high,low,low,es,seed,train
+TCK-0044,"Error al recuperar archivos","Necesito recuperar una carpeta de la semana pasada, pero el sistema muestra un error al restaurarla.",Backup,medium,low,low,es,seed,train
+TCK-0045,"Aviso de espacio insuficiente","Hemos recibido un aviso de que queda poco espacio para las copias de seguridad.",Backup,low,low,low,es,seed,train
+TCK-0046,"Retention policy not applied","The retention policy configured for a group of records does not seem to be applied.",ILM,low,low,low,en,seed,train
+TCK-0047,"Records not archived","Several records that should have been archived are still appearing in the active repository.",ILM,low,low,low,en,seed,train
+TCK-0048,"Incorrect retention date","The retention date displayed for some records does not match the configured policy.",ILM,low,low,low,en,seed,train
+TCK-0049,"Error al aplicar la política de retención","Hemos configurado una política para unos registros, pero siguen apareciendo como si no tuviesen ninguna regla.",ILM,low,low,low,es,seed,train
+TCK-0050,"Documentos que no se archivan","Algunos documentos antiguos deberían estar archivados y todavía aparecen en el repositorio activo.",ILM,low,low,low,es,seed,train

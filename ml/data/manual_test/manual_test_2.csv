@@ -19,3 +19,4 @@ TCK-0137,Retention policy is not being applied,"A retention policy is not being 
 TCK-0138,Information migration does not complete,"The information migration does not complete successfully.",ILM,medium,low,low,en,manual_test,test
 TCK-0139,Revisar fecha de eliminación,"Un usuario necesita revisar la fecha de eliminación de unos registros.",ILM,low,low,low,es,manual_test,test
 TCK-0140,Regla de conservación podría eliminar información,"Una regla de conservación podría eliminar información que debe mantenerse.",ILM,high,low,low,es,manual_test,test
+

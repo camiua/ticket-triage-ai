@@ -1,0 +1,21 @@
+id,subject,description,product,severity,urgency,frustration,language,source,split
+TCK-0101,documento equivocado,"Hola, adjunte un documento por error al sistema, como puedo subir el correcto nuveamente?",Documents,low,low,low,es,manual_test,test
+TCK-0102,pdf error,cant attach the pdf to my purchase order it says upload failed tried 3 times only me i think,Documents,low,low,low,en,manual_test,test
+TCK-0103,invoices blank??,since this morning ALL the scanned invoices are blank for the whole purchasing team we cant check anything before paying suppliers,Documents,high,high,medium,en,manual_test,test
+TCK-0104,archivos word,buenas se pueden guardar documentos en word o solo pdf es para saberlo gracias,Documents,low,low,low,es,manual_test,test
+TCK-0105,something slow,sometimes when i open something it takes like a minute not always just me i think,Documents,low,low,low,en,manual_test,test
+TCK-0106,attachments not opening after update,after yesterdays update nobody can open the customer attachments audit is tomorrow at 9 please call me,Documents,high,high,medium,en,manual_test,test
+TCK-0107,otra vez documentos perdidos,han vuelto a desaparecer los documentos del proveedor martinez es la SEGUNDA vez que esta pasando???,Documents,medium,medium,high,es,manual_test,test
+TCK-0108,storage used,how much space are our documents using in the cloud we are planning next years budget,Documents,low,low,low,en,manual_test,test
+TCK-0109,backup failed prod,tonights backup on the production system failed nobody is blocked right now but we dont have a copy from last night,Backup,high,medium,low,en,manual_test,test
+TCK-0110,restaurar sistema de pruebas,hola necesitariamos restaurar el sistema de pruebas a la copia de ayer cuando podais no corre prisa,Backup,low,low,low,es,manual_test,test
+TCK-0111,last good copy is 3 days old,we have a big upgrade tomorrow morning and the last copy that worked is from 3 days ago we cant start like this,Backup,high,high,medium,en,manual_test,test
+TCK-0112,retention?,how many days do you keep the backups,Backup,low,low,low,en,manual_test,test
+TCK-0113,copias de seguridad lentas,hola desde hace unos dias las copias de seguridad de la noche tardan el doble que antes. terminan bien pero no se si es normal,Backup,low,low,low,es,manual_test,test
+TCK-0114,URGENT data deleted in prod,someone deleted sales data in PRD by mistake 20 min ago we need it back NOW the shops are selling without prices,Backup,high,high,high,en,manual_test,test
+TCK-0115,warning emails every day,we get a warning email every day and nobody told us anything is it serious,Backup,low,medium,medium,en,manual_test,test
+TCK-0116,no me dan respuesta llevo una semana sin copias,"Las copias fallan todas las noches desde hace una semana, tengo 2 tickets abiertos y NADIE responde, necesito que me ayuden con esta incidencia por favor",Backup,high,high,medium,es,manual_test,test
+TCK-0117,change retention period,can we change the retention period for delivery notes from 10 to 7 years no rush,ILM,low,low,low,en,manual_test,test
+TCK-0118,informe borrado,"Al revisra esta mañana el sistma me he dado cuenta que un informe de borrado ha eliminado datos que no debia, estoy muy preocupada, necisto revisarlo otra vez protno pr favor, que puedo hacer?",ILM,high,medium,medium,es,manual_test,test
+TCK-0119,customer asked to delete data,a customer asked us to delete all his personal data but the system wont let us says the data is blocked legally we have 30 days and 25 are gone,ILM,medium,high,medium,en,manual_test,test
+TCK-0120,error al consultar bloqueos,me sale un error al consultar que datos estan bloqueados adjunto captura,ILM,low,low,low,es,manual_test,test

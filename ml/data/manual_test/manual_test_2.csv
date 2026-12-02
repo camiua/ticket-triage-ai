@@ -1,0 +1,22 @@
+id,subject,description,product,severity,urgency,frustration,language,source,split
+TCK-0121,Document missing from archive search,"A document does not appear in the archive search results.",Archive,low,low,low,en,manual_test,test
+TCK-0122,Unable to download archived file,"A user cannot download an archived file.",Archive,low,low,low,en,manual_test,test
+TCK-0123,Document retrieval is taking too long,"Document retrieval is taking too long.",Archive,low,low,low,en,manual_test,test
+TCK-0124,Team has lost access to a collection,"A team has lost access to a collection of files.",Archive,high,low,low,en,manual_test,test
+TCK-0125,Latest archived files missing from search results,"The search results do not show the latest archived files.",Archive,medium,low,low,en,manual_test,test
+TCK-0126,Recuperación no encuentra documentos históricos,"Un proceso de recuperación no encuentra documentos históricos importantes.",Archive,medium,low,low,es,manual_test,test
+TCK-0127,No pueden consultar información archivada,"Varios usuarios no pueden consultar información archivada antes de una auditoría.",Archive,medium,medium,low,es,manual_test,test
+TCK-0128,Archivo aparece duplicado,"Un archivo aparece duplicado después de una nueva importación.",Archive,low,low,low,es,manual_test,test
+TCK-0129,Data load is missing from the Data Lake,"A data load does not appear in the Data Lake.",Data Lakes,low,low,low,en,manual_test,test
+TCK-0130,Unable to query a dataset,"A user cannot query a dataset.",Data Lakes,low,low,low,en,manual_test,test
+TCK-0131,Data load process does not finish,"The data load process keeps running without finishing.",Data Lakes,low,low,low,en,manual_test,test
+TCK-0132,Loaded data is outdated,"The loaded data contains outdated information.",Data Lakes,medium,low,low,en,manual_test,test
+TCK-0133,Query returns incomplete results,"A query returns incomplete results.",Data Lakes,medium,low,low,en,manual_test,test
+TCK-0134,Varias cargas fallan afectan informes,"Varias cargas de datos fallan y afectan a los informes del equipo.",Data Lakes,high,low,low,es,manual_test,test
+TCK-0135,Proceso de transformación modifica datos,"Un proceso de transformación modifica incorrectamente datos importantes.",Data Lakes,high,low,low,es,manual_test,test
+TCK-0136,Acceso a conjunto de datos antes reunión,"Un usuario necesita acceso a un conjunto de datos antes de una reunión.",Data Lakes,low,medium,low,es,manual_test,test
+TCK-0137,Retention policy is not being applied,"A retention policy is not being applied to certain documents.",ILM,medium,low,low,en,manual_test,test
+TCK-0138,Information migration does not complete,"The information migration does not complete successfully.",ILM,medium,low,low,en,manual_test,test
+TCK-0139,Revisar fecha de eliminación,"Un usuario necesita revisar la fecha de eliminación de unos registros.",ILM,low,low,low,es,manual_test,test
+TCK-0140,Regla de conservación podría eliminar información,"Una regla de conservación podría eliminar información que debe mantenerse.",ILM,high,low,low,es,manual_test,test
+

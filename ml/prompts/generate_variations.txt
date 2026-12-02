@@ -1,0 +1,21 @@
+You rewrite support tickets to build a synthetic dataset for training.
+
+Original ticket
+Subject: {{subject}}
+Description: {{description}}
+Language: {{language}}
+
+Task
+Produce exactly ONE realistic variation of the original ticket.
+
+Rules
+- Keep the original language ({{language}}).
+- Preserve the meaning, the problem and the intention of the original ticket.
+- Use different wording and a different sentence structure.
+- Do not write a simple word substitution or a near copy of the original.
+- Do not invent information, dates, people, companies or technical details.
+- Do not assign any labels (product, severity, urgency, frustration).
+
+Output
+Respond ONLY with a JSON object with this exact shape:
+{"subject": "<short title between 5 and 120 characters>", "description": "<text between 10 and 2000 characters>"}

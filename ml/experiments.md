@@ -53,4 +53,24 @@ Las distribuciones reflejan las etiquetas heredadas de las semillas T-1.2, inclu
 - `ml/prompts/generate_variations.txt`: prompt de generación.
 - `ml/tests/test_generate_data.py`: 35 pruebas, todas pasan.
 
-No se realizaron commits, pushes ni merges.
+## T-1.6 — División train / validation
+
+- Fecha: 03/12/2026. Semilla: `RANDOM_SEED = 42`.
+- Datos: 50 semillas + 400 variaciones (`generated.csv`) = 450 tickets.
+- Reparto estratificado por producto y agrupado por semilla (cada semilla y sus 8 variaciones van al mismo conjunto).
+
+| Conjunto | Tickets | Por producto |
+|---|---:|---:|
+| train | 360 | 72 |
+| validation | 90 | 18 |
+| test manual | 40 | 8 |
+
+## T-1.7 — Modelo de referencia
+
+Predice siempre el valor más frecuente de cada campo en train: `Archive` · `low` · `low` · `low`. Es la nota mínima que deben superar claramente los cuatro enfoques.
+
+| Fecha | Enfoque | F1 producto | F1 severidad | F1 urgencia | F1 frustración | F1 medio validation | F1 medio test | F1 test (en / es) | s/ticket |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|
+| 03/12/2026 | Modelo de referencia | 0.07 | 0.22 | 0.27 | 0.29 | 0.24 | 0.21 | 0.21 / 0.21 | 0.0000 |
+
+*F1 por campo medido sobre el test manual.*

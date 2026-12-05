@@ -74,3 +74,213 @@ Predice siempre el valor más frecuente de cada campo en train: `Archive` · `lo
 | 03/12/2026 | Modelo de referencia | 0.07 | 0.22 | 0.27 | 0.29 | 0.24 | 0.21 | 0.21 / 0.21 | 0.0000 |
 
 *F1 por campo medido sobre el test manual.*
+
+## T-1.15 — LLM local como clasificador (resultados reales)
+
+### Configuración utilizada
+
+- Fecha: 03/12/2026.
+- Enfoque: clasificación directa con LLM local, sin entrenamiento.
+- Proveedor: Ollama (`http://localhost:11434`), sin servicios en la nube.
+- Modelo: `qwen2.5:3b` (1.9 GB), ya instalado y verificado con `--check-model`.
+- Dataset: `ml/data/processed/validation.csv`, **90 tickets**, sin usar `test.csv` ni `manual_test_2.csv`.
+- Prompt: `ml/prompts/classify_ticket.txt`, sin cambios, con las cuatro etiquetas del Contrato A.
+- Etiquetas permitidas: `config/labels.json` (sin cambios).
+- Salida de T-1.15: `ml/data/processed/llm_local_predictions.csv`.
+- Adaptador nuevo: `ml/src/predictions_for_evaluate.py`, que solo renombra `pred_*` a `product`, `severity`, `urgency` y `frustration` para que lo lea `evaluate.py` sin modificarlo.
+- Entrada del evaluador: `ml/data/processed/llm_local_predictions_eval.csv`.
+
+### Respuestas y tiempo real
+
+| Métrica | Resultado |
+|---|---:|
+| Tickets procesados | 90 |
+| Respuestas válidas | 90 (100%) |
+| Respuestas inválidas | 0 |
+| Reintentos | 0 (todos los tickets: 1 intento) |
+| Errores JSON | 0 |
+| Errores de etiquetas | 0 |
+| Errores de conexión LLM | 0 |
+| Tiempo de generación acumulado | 2.603,55 s (43,4 min) |
+| Tiempo medio por ticket | 28,93 s |
+| Tiempo total de pared del comando | 2.605,6 s |
+
+### Métricas reales con `evaluate.py` (T-1.7)
+
+| Campo | F1 macro |
+|---|---:|
+| product | 0,84 |
+| severity | 0,40 |
+| urgency | 0,52 |
+| frustration | 0,53 |
+| **Media de los cuatro campos** | **0,57** |
+
+| Idioma | F1 macro medio de los cuatro campos |
+|---|---:|
+| en | 0,54 |
+| es | 0,46 |
+
+Porcentaje de respuestas válidas según `evaluate.py`: **100%**. No hubo predicciones ausentes ni predicciones inválidas que el evaluador tuviera que descartar.
+
+### Matrices de confusión
+
+Producto (filas = real, columnas = predicho):
+
+| real \ predicho | Archive | Data Lakes | Documents | Backup | ILM |
+|---|---:|---:|---:|---:|---:|
+| Archive | 12 | 0 | 2 | 4 | 0 |
+| Data Lakes | 0 | 15 | 0 | 3 | 0 |
+| Documents | 0 | 1 | 17 | 0 | 0 |
+| Backup | 0 | 0 | 3 | 15 | 0 |
+| ILM | 0 | 0 | 0 | 2 | 16 |
+
+Severidad:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 16 | 28 | 1 |
+| medium | 15 | 21 | 0 |
+| high | 0 | 7 | 2 |
+
+Urgencia:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 60 | 2 | 1 |
+| medium | 0 | 0 | 0 |
+| high | 11 | 2 | 14 |
+
+Frustración:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 15 | 39 | 0 |
+| medium | 2 | 16 | 0 |
+| high | 0 | 7 | 11 |
+
+### Observaciones
+
+- La respuesta del modelo fue siempre JSON válido con las cuatro claves y valores permitidos; no se descartó ninguna predicción.
+- El mejor campo fue `product` (0,84). La confusión principal fue `Archive` → `Backup` y `Backup` → `Documents`.
+- `severity` fue el campo más débil (0,40): confunde especialmente `low` con `medium` en ambos sentidos (28 y 15 casos).
+- `urgency` y `frustration` quedan en torno a 0,52–0,53, con sesgo hacia `medium` en frustración (39 casos reales `low` predichos como `medium`).
+- El rendimiento es mejor en inglés (0,54) que en español (0,46), aunque la diferencia se basa en 90 tickets y no se ha ajustado nada con ellos.
+
+### Limitaciones
+
+- Es una única ejecución sobre `validation.csv`; no se ha usado el test manual para seleccionar ni ajustar el modelo.
+- El cliente usa `temperature=0.9`, por lo que otra ejecución puede dar resultados distintos; no se ha medido varianza entre ejecuciones.
+- No se ha comparado todavía con los demás enfoques ni se ha hecho búsqueda de prompt o parámetros.
+- Los resultados de las pruebas unitarias de T-1.15 usan `MockClient` y **no** son métricas del modelo real; las cifras de esta sección provienen únicamente de respuestas reales de Ollama.
+- Los tiempos incluyen la latencia del modelo local y pueden variar según la carga de la máquina.
+
+## T-1.15 — Llama 3.2 3B (evaluación real, continuación)
+
+### Estado de Gemma (prueba incompleta)
+
+- Gemma 3 4B (`gemma3:4b`) se intentó antes de esta ejecución, pero la prueba quedó **incompleta** por ejecución demasiado lenta tras reinicio/contexto previo.
+- No se registran resultados definitivos de Gemma y no se mezclan con las métricas de Qwen ni de Llama.
+
+### Configuración utilizada
+
+- Fecha: 04/12/2026.
+- Enfoque: el mismo clasificador de T-1.15 (`ml/src/llm_classify.py`), mismo prompt (`ml/prompts/classify_ticket.txt`), mismas etiquetas (`config/labels.json`), misma configuración de generación del cliente (Ollama, `temperature=0.9`, timeout por defecto).
+- Proveedor: Ollama local (`http://localhost:11434`), sin nube, sin mocks.
+- Modelo: `llama3.2:3b` (2.0 GB), verificado con `--check-model`.
+- Dataset: `ml/data/processed/validation.csv`, **90 tickets**.
+- Salida de predicciones (sin sobrescribir Qwen/Gemma): `ml/data/processed/llm_local_llama3.2-3b_predictions.csv`.
+- Adaptador T-1.7 (sin modificar `evaluate.py`): `ml/data/processed/llm_local_llama3.2-3b_predictions_eval.csv`.
+
+### Respuestas y tiempo real
+
+| Métrica | Resultado |
+|---|---:|
+| Tickets procesados | 90 |
+| Respuestas válidas (finales) | 90 (100%) |
+| Respuestas inválidas (finales) | 0 |
+| Reintentos | 1 |
+| Errores JSON | 0 |
+| Errores de etiquetas | 1 (`TCK-0048`, intento 1: `product='CxLink'` no permitido; reintento válido) |
+| Errores de conexión LLM | 0 |
+| Tiempo acumulado (suma por ticket) | 2.147,34 s (35,8 min) |
+| Tiempo medio por ticket | 23,86 s |
+| Tiempo total de pared del comando | 2.148,3 s |
+
+No se eliminaron predicciones; la respuesta inválida se conservó en el CSV (registro de error + respuesta final válida).
+
+### Métricas reales con `evaluate.py` (T-1.7)
+
+| Campo | F1 macro |
+|---|---:|
+| product | 0,69 |
+| severity | 0,48 |
+| urgency | 0,31 |
+| frustration | 0,58 |
+| **Media de los cuatro campos** | **0,51** |
+
+| Idioma | F1 macro medio de los cuatro campos |
+|---|---:|
+| en | 0,44 |
+| es | 0,42 |
+
+Porcentaje de respuestas válidas según `evaluate.py`: **100%**.
+
+### Matrices de confusión
+
+Producto:
+
+| real \ predicho | Archive | Data Lakes | Documents | Backup | ILM |
+|---|---:|---:|---:|---:|---:|
+| Archive | 17 | 1 | 0 | 0 | 0 |
+| Data Lakes | 0 | 18 | 0 | 0 | 0 |
+| Documents | 1 | 5 | 12 | 0 | 0 |
+| Backup | 5 | 0 | 1 | 12 | 0 |
+| ILM | 9 | 4 | 0 | 0 | 5 |
+
+Severidad:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 12 | 30 | 3 |
+| medium | 13 | 23 | 0 |
+| high | 0 | 4 | 5 |
+
+Urgencia:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 20 | 34 | 9 |
+| medium | 0 | 0 | 0 |
+| high | 5 | 11 | 11 |
+
+Frustración:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 25 | 26 | 3 |
+| medium | 2 | 16 | 0 |
+| high | 0 | 8 | 10 |
+
+### Comparación con Qwen 2.5 3B (misma evaluación)
+
+| Métrica | Qwen 2.5 3B | Llama 3.2 3B |
+|---|---:|---:|
+| Respuestas válidas finales | 90/90 (100%) | 90/90 (100%) |
+| F1 product | 0,84 | 0,69 |
+| F1 severity | 0,40 | 0,48 |
+| F1 urgency | 0,52 | 0,31 |
+| F1 frustration | 0,53 | 0,58 |
+| F1 macro medio | 0,57 | 0,51 |
+| F1 medio EN / ES | 0,54 / 0,46 | 0,44 / 0,42 |
+| Tiempo medio / ticket | 28,93 s | 23,86 s |
+| Tiempo total (pared) | 2.605,6 s | 2.148,3 s |
+
+- Llama fue ~17,5% más rápido por ticket, pero con F1 macro medio menor (0,51 vs 0,57).
+- Llama mejora en `severity` y `frustration`; cae notablemente en `product` y `urgency` (confunde mucho `ILM` y sobrepredice `medium` en urgencia).
+- Qwen sigue siendo el mejor resultado real registrado hasta ahora en esta tarea.
+
+### Limitaciones
+
+- Misma limitación de ejecución única sobre `validation.csv`; sin ajuste ni uso de test manual.
+- `temperature=0.9` implica variabilidad entre ejecuciones.
+- El 1 error de etiqueta fue recuperado por reintento; no se descartaron filas.

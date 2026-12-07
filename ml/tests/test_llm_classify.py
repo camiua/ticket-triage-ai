@@ -21,7 +21,7 @@ from ml.src.llm_classify import (
     validate_classification,
     write_predictions,
 )
-from ml.src.llm_client import LLMConnectionError
+from ml.src.llm_client import LLMConnectionError, LLMRateLimitError
 from ml.src.validate import load_labels
 
 
@@ -324,3 +324,67 @@ def test_main_writes_predictions_with_mocked_client(monkeypatch, tmp_path) -> No
     assert len(dataframe) == 1
     assert dataframe.loc[0, "valid"] == "True"
     assert dataframe.loc[0, "pred_product"] == "Archive"
+
+
+def test_classify_ticket_waits_on_rate_limit_then_retries(labels) -> None:
+    sleeps: list[float] = []
+    client = MockClient(
+        [LLMRateLimitError("429", retry_after=2.5), classification_response()]
+    )
+    prediction = classify_ticket(
+        client,
+        load_prompt_template(),
+        make_tickets().iloc[0],
+        labels,
+        max_attempts=2,
+        rate_limit_max_attempts=3,
+        sleep=sleeps.append,
+    )
+    assert prediction.valid
+    assert prediction.attempts == 2
+    assert sleeps == [2.5]
+    assert prediction.errors[0].kind == "llm_rate_limit"
+
+
+def test_classify_ticket_uses_backoff_when_retry_after_missing(labels) -> None:
+    sleeps: list[float] = []
+    client = MockClient(
+        [
+            LLMRateLimitError("429-1"),
+            LLMRateLimitError("429-2"),
+            classification_response(),
+        ]
+    )
+    prediction = classify_ticket(
+        client,
+        load_prompt_template(),
+        make_tickets().iloc[0],
+        labels,
+        max_attempts=2,
+        rate_limit_max_attempts=4,
+        sleep=sleeps.append,
+    )
+    assert prediction.valid
+    assert sleeps == [2.0, 4.0]
+
+
+def test_classify_ticket_stops_after_rate_limit_budget(labels) -> None:
+    sleeps: list[float] = []
+    client = MockClient(
+        [
+            LLMRateLimitError("429-1", retry_after=1),
+            LLMRateLimitError("429-2", retry_after=1),
+        ]
+    )
+    prediction = classify_ticket(
+        client,
+        load_prompt_template(),
+        make_tickets().iloc[0],
+        labels,
+        max_attempts=2,
+        rate_limit_max_attempts=2,
+        sleep=sleeps.append,
+    )
+    assert not prediction.valid
+    assert prediction.errors[-1].kind == "llm_rate_limit"
+    assert sleeps == [1]

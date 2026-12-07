@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ml.src.llm_client import LLMClient, LLMError, create_client
+from ml.src.llm_client import LLMClient, LLMError, LLMRateLimitError, create_client
 from ml.src.validate import load_labels, read_csv
 
 CLASSIFICATION_FIELDS = ("product", "severity", "urgency", "frustration")
@@ -37,6 +37,9 @@ DEFAULT_INPUT = Path("ml/data/processed/validation.csv")
 DEFAULT_OUTPUT = Path("ml/data/processed/llm_local_predictions.csv")
 DEFAULT_PROVIDER = "ollama"
 DEFAULT_MAX_ATTEMPTS = 2
+DEFAULT_RATE_LIMIT_MAX_ATTEMPTS = 6
+DEFAULT_RATE_LIMIT_BACKOFF_SECONDS = 2.0
+DEFAULT_RATE_LIMIT_MAX_WAIT_SECONDS = 60.0
 
 PROMPT_PLACEHOLDERS = (
     "{{subject}}",
@@ -250,6 +253,20 @@ def load_tickets(path: Path = DEFAULT_INPUT) -> pd.DataFrame:
     return dataframe
 
 
+def _rate_limit_wait_seconds(
+    error: LLMRateLimitError,
+    *,
+    attempt: int,
+    base_seconds: float = DEFAULT_RATE_LIMIT_BACKOFF_SECONDS,
+    max_wait_seconds: float = DEFAULT_RATE_LIMIT_MAX_WAIT_SECONDS,
+) -> float:
+    """Calcula espera para 429: respeta Retry-After si existe, si no backoff."""
+    if error.retry_after is not None:
+        return min(max(0.0, error.retry_after), max_wait_seconds)
+    wait = base_seconds * (2 ** max(0, attempt - 1))
+    return min(wait, max_wait_seconds)
+
+
 def classify_ticket(
     client: LLMClient,
     prompt_template: str,
@@ -257,10 +274,14 @@ def classify_ticket(
     labels: dict[str, list[str]],
     *,
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+    rate_limit_max_attempts: int = DEFAULT_RATE_LIMIT_MAX_ATTEMPTS,
+    sleep=time.sleep,
 ) -> Prediction:
     """Clasifica un ticket, midiendo el tiempo de todos sus intentos."""
     if max_attempts < 1:
         raise ValueError("max_attempts debe ser mayor o igual que 1")
+    if rate_limit_max_attempts < 1:
+        raise ValueError("rate_limit_max_attempts debe ser mayor o igual que 1")
 
     prompt = build_prompt(prompt_template, row, labels)
     model = str(getattr(client, "model", ""))
@@ -270,12 +291,46 @@ def classify_ticket(
     errors: list[AttemptError] = []
     raw_response = ""
     started = time.perf_counter()
+    attempts_used = 0
+    rate_limit_attempts = 0
 
-    for attempt in range(1, max_attempts + 1):
-        try:
-            raw_response = client.generate(prompt)
-        except LLMError as exc:
-            errors.append(AttemptError("llm", str(exc)))
+    for _ in range(1, max_attempts + 1):
+        attempts_used += 1
+        while True:
+            try:
+                raw_response = client.generate(prompt)
+                break
+            except LLMRateLimitError as exc:
+                errors.append(AttemptError("llm_rate_limit", str(exc)))
+                rate_limit_attempts += 1
+                if rate_limit_attempts >= rate_limit_max_attempts:
+                    return Prediction(
+                        ticket_id=str(row["id"]),
+                        subject=str(row["subject"]),
+                        description=str(row["description"]),
+                        language=str(row.get("language", "")),
+                        model=model,
+                        true_labels=true_labels,
+                        predicted={},
+                        raw_response=raw_response,
+                        valid=False,
+                        attempts=attempts_used,
+                        elapsed_seconds=time.perf_counter() - started,
+                        errors=errors,
+                    )
+                wait_seconds = _rate_limit_wait_seconds(
+                    exc, attempt=rate_limit_attempts
+                )
+                if wait_seconds > 0:
+                    sleep(wait_seconds)
+                attempts_used += 1
+                continue
+            except LLMError as exc:
+                errors.append(AttemptError("llm", str(exc)))
+                raw_response = ""
+                break
+
+        if errors and errors[-1].kind == "llm":
             continue
 
         try:
@@ -297,7 +352,7 @@ def classify_ticket(
             predicted=predicted,
             raw_response=raw_response,
             valid=True,
-            attempts=attempt,
+            attempts=attempts_used,
             elapsed_seconds=time.perf_counter() - started,
             errors=errors,
         )
@@ -312,14 +367,14 @@ def classify_ticket(
         predicted={},
         raw_response=raw_response,
         valid=False,
-        attempts=max_attempts,
+        attempts=attempts_used,
         elapsed_seconds=time.perf_counter() - started,
         errors=errors,
     )
 
 
 def _update_report(report: ClassificationReport, prediction: Prediction) -> None:
-    """Acumula contadores sin calcular ninguna métrica de calidad."""
+    """Acumula contadores sin calcular ninguna m?trica de calidad."""
     if prediction.valid:
         report.valid += 1
     else:
@@ -330,7 +385,7 @@ def _update_report(report: ClassificationReport, prediction: Prediction) -> None
             report.json_errors += 1
         elif error.kind == "labels":
             report.label_errors += 1
-        elif error.kind == "llm":
+        elif error.kind in {"llm", "llm_rate_limit"}:
             report.llm_errors += 1
 
 

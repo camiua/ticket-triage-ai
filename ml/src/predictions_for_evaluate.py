@@ -1,6 +1,6 @@
 """Adapta las predicciones de T-1.15 al formato que consume T-1.7.
 
-`llm_classify.py` guarda los campos como `pred_product`, `pred_severity`,
+`llm_classify.py` guarda  los campos como `pred_product`, `pred_severity`,
 `pred_urgency` y `pred_frustration`. `evaluate.py --predictions` espera `id`
 y los cuatro campos sin prefijo. Este adaptador solo renombra esas columnas,
 sin rellenar predicciones inválidas ni modificar sus valores.

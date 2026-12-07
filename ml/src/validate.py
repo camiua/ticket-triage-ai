@@ -40,6 +40,29 @@ FIXED_VALUES = {
     "split": ["train", "validation", "test"],
 }
 
+# Archivos de resultados de experimentos (no Contrato A).
+PREDICTION_EVAL_COLUMNS = ["id", "product", "severity", "urgency", "frustration"]
+PREDICTION_RUN_REQUIRED_COLUMNS = [
+    "id",
+    "subject",
+    "description",
+    "language",
+    "model",
+    "true_product",
+    "true_severity",
+    "true_urgency",
+    "true_frustration",
+    "pred_product",
+    "pred_severity",
+    "pred_urgency",
+    "pred_frustration",
+    "valid",
+    "attempts",
+    "elapsed_seconds",
+    "errors",
+    "raw_response",
+]
+
 
 def load_labels(path: Path = LABELS_FILE) -> dict[str, list[str]]:
     """Lee los valores permitidos de cada etiqueta."""
@@ -95,6 +118,78 @@ def read_csv(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
 
 
+def is_prediction_eval_csv(columns: list[str]) -> bool:
+    """CSV adaptado para `evaluate.py --predictions` (id + 4 campos)."""
+    return columns == PREDICTION_EVAL_COLUMNS
+
+
+def is_prediction_run_csv(columns: list[str]) -> bool:
+    """CSV de salida de `llm_classify.py` (predicción + trazabilidad)."""
+    return all(column in columns for column in PREDICTION_RUN_REQUIRED_COLUMNS)
+
+
+def validate_prediction_eval_csv(df: pd.DataFrame) -> list[str]:
+    """Valida el formato mínimo de un CSV de predicciones para evaluación."""
+    errors = []
+    if df["id"].duplicated().any():
+        duplicated = df.loc[df["id"].duplicated(), "id"].unique()
+        for ticket_id in duplicated:
+            errors.append(f"El id '{ticket_id}' está repetido")
+    for index, row in df.iterrows():
+        where = f"Fila {index + 2} ({row['id'] or 'sin id'})"
+        if not row["id"].strip():
+            errors.append(f"{where}: 'id' está vacío")
+    return errors
+
+
+def validate_prediction_run_csv(df: pd.DataFrame) -> list[str]:
+    """Valida el formato mínimo de un CSV de predicciones generado por un LLM."""
+    missing = [col for col in PREDICTION_RUN_REQUIRED_COLUMNS if col not in df.columns]
+    if missing:
+        return [f"Faltan columnas: {', '.join(missing)}"]
+
+    errors = []
+    if df["id"].duplicated().any():
+        duplicated = df.loc[df["id"].duplicated(), "id"].unique()
+        for ticket_id in duplicated:
+            errors.append(f"El id '{ticket_id}' está repetido")
+
+    for index, row in df.iterrows():
+        where = f"Fila {index + 2} ({row['id'] or 'sin id'})"
+        for col in [
+            "id",
+            "subject",
+            "description",
+            "language",
+            "model",
+            "true_product",
+            "true_severity",
+            "true_urgency",
+            "true_frustration",
+            "valid",
+            "attempts",
+            "elapsed_seconds",
+        ]:
+            if not row[col].strip():
+                errors.append(f"{where}: '{col}' está vacío")
+        if row["valid"].strip() not in {"True", "False"}:
+            errors.append(f"{where}: 'valid' = '{row['valid']}' no es válido")
+        if row["attempts"].strip() and not row["attempts"].strip().isdigit():
+            errors.append(f"{where}: 'attempts' debe ser un entero")
+    return errors
+
+
+def validate_file(path: Path, labels: dict[str, list[str]]) -> list[str]:
+    """Valida un CSV según su tipo (dataset de contrato o resultado de experimento)."""
+    dataframe = read_csv(path)
+    columns = list(dataframe.columns)
+    if is_prediction_eval_csv(columns):
+        return validate_prediction_eval_csv(dataframe)
+    if is_prediction_run_csv(columns):
+        return validate_prediction_run_csv(dataframe)
+    return validate(dataframe, labels)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -105,7 +200,7 @@ def main() -> None:
     labels = load_labels()
     total_errors = 0
     for path in args.files:
-        errors = validate(read_csv(path), labels)
+        errors = validate_file(path, labels)
         total_errors += len(errors)
         status = "OK" if not errors else f"{len(errors)} errores"
         print(f"{path}: {status}")

@@ -1,0 +1,46 @@
+You classify support tickets for the CxLink product family.
+
+Ticket
+Subject: {{subject}}
+Description: {{description}}
+
+Task
+Return the four classification labels for this ticket.
+
+Allowed values
+- product: {{product_labels}}
+- severity: {{severity_labels}}
+- urgency: {{urgency_labels}}
+- frustration: {{frustration_labels}}
+
+Definitions
+- product: the CxLink product the ticket is about.
+  - Archive: archives old SAP data in the cloud to reduce database size.
+  - Data Lakes: extracts SAP data into a cloud data lake for analysis.
+  - Documents: stores and manages SAP documents in the cloud.
+  - Backup: backs up SAP systems.
+  - ILM: retention and deletion rules for SAP data.
+- severity: business impact.
+  - low: one person is affected and can keep working, or it is a question, request or cosmetic issue.
+  - medium: several people are affected, or one person cannot do part of their work but has an alternative.
+  - high: a whole team or company cannot work, a critical process stops, or data loss is at risk.
+- urgency: how soon the solution is needed.
+  - low: there is no deadline, or the customer says it can wait.
+  - medium: it is needed in the next few days or before a non-immediate date.
+  - high: it is needed today or now, or within hours.
+- frustration: the tone of the message, not the severity of the problem.
+  - low: neutral or polite.
+  - medium: clearly annoyed but polite; complains or insists.
+  - high: angry; capitals, many exclamation marks, repeated complaints, or threats to escalate or cancel.
+
+Rules
+- Use only the allowed values above, exactly as written.
+- Do not invent facts, dates, people, companies or technical details.
+- Classify only what the text indicates.
+- If you are unsure between two levels, choose the lower level.
+- Labels are always in English, even if the ticket is in Spanish.
+- Do not include explanations, markdown or extra fields.
+
+Output
+Respond ONLY with a JSON object with exactly these four keys:
+{"product": "<allowed product>", "severity": "<allowed severity>", "urgency": "<allowed urgency>", "frustration": "<allowed frustration>"}

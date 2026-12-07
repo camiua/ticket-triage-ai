@@ -1,6 +1,12 @@
 import pandas as pd
 
-from ml.src.validate import load_labels, validate
+from ml.src.validate import (
+    is_prediction_eval_csv,
+    is_prediction_run_csv,
+    load_labels,
+    validate,
+    validate_file,
+)
 
 LABELS = load_labels()
 
@@ -71,3 +77,130 @@ def test_only_manual_test_in_test_split() -> None:
     errors = validate(df, LABELS)
     assert len(errors) == 1
     assert "no es compatible" in errors[0]
+
+
+def test_prediction_eval_csv_is_detected() -> None:
+    columns = ["id", "product", "severity", "urgency", "frustration"]
+    assert is_prediction_eval_csv(columns)
+    assert not is_prediction_run_csv(columns)
+
+
+def test_prediction_run_csv_is_detected() -> None:
+    columns = [
+        "id",
+        "subject",
+        "description",
+        "language",
+        "model",
+        "true_product",
+        "true_severity",
+        "true_urgency",
+        "true_frustration",
+        "pred_product",
+        "pred_severity",
+        "pred_urgency",
+        "pred_frustration",
+        "valid",
+        "attempts",
+        "elapsed_seconds",
+        "errors",
+        "raw_response",
+    ]
+    assert is_prediction_run_csv(columns)
+    assert not is_prediction_eval_csv(columns)
+
+
+def test_validate_file_accepts_prediction_eval_csv(tmp_path) -> None:
+    path = tmp_path / "llm_local_predictions_eval.csv"
+    pd.DataFrame(
+        [
+            {
+                "id": "TCK-0001",
+                "product": "Archive",
+                "severity": "medium",
+                "urgency": "high",
+                "frustration": "low",
+            },
+            {
+                "id": "TCK-0002",
+                "product": "",
+                "severity": "",
+                "urgency": "",
+                "frustration": "",
+            },
+        ]
+    ).to_csv(path, index=False)
+
+    assert validate_file(path, LABELS) == []
+
+
+def test_validate_file_accepts_prediction_run_csv(tmp_path) -> None:
+    path = tmp_path / "llm_local_predictions.csv"
+    pd.DataFrame(
+        [
+            {
+                "id": "TCK-0001",
+                "subject": "Archive issue",
+                "description": "The archive job failed with a connection error.",
+                "language": "en",
+                "model": "qwen2.5:3b",
+                "true_product": "Archive",
+                "true_severity": "medium",
+                "true_urgency": "high",
+                "true_frustration": "low",
+                "pred_product": "Archive",
+                "pred_severity": "medium",
+                "pred_urgency": "high",
+                "pred_frustration": "low",
+                "valid": "True",
+                "attempts": "1",
+                "elapsed_seconds": "1.23",
+                "errors": "",
+                "raw_response": '{"product":"Archive"}',
+            }
+        ]
+    ).to_csv(path, index=False)
+
+    assert validate_file(path, LABELS) == []
+
+
+def test_validate_file_rejects_invalid_prediction_run_csv(tmp_path) -> None:
+    path = tmp_path / "llm_local_predictions.csv"
+    pd.DataFrame(
+        [
+            {
+                "id": "TCK-0001",
+                "subject": "Archive issue",
+                "description": "The archive job failed with a connection error.",
+                "language": "en",
+                "model": "qwen2.5:3b",
+                "true_product": "Archive",
+                "true_severity": "medium",
+                "true_urgency": "high",
+                "true_frustration": "low",
+                "pred_product": "",
+                "pred_severity": "",
+                "pred_urgency": "",
+                "pred_frustration": "",
+                "valid": "maybe",
+                "attempts": "one",
+                "elapsed_seconds": "",
+                "errors": "bad",
+                "raw_response": "",
+            }
+        ]
+    ).to_csv(path, index=False)
+
+    errors = validate_file(path, LABELS)
+    assert any("'valid' = 'maybe' no es válido" in error for error in errors)
+    assert any("'attempts' debe ser un entero" in error for error in errors)
+    assert any("'elapsed_seconds' está vacío" in error for error in errors)
+
+
+def test_validate_file_keeps_dataset_contract_validation(tmp_path) -> None:
+    path = tmp_path / "train.csv"
+    pd.DataFrame([valid_row(severity="alta")]).to_csv(path, index=False)
+
+    errors = validate_file(path, LABELS)
+    assert len(errors) == 1
+    assert "'severity' = 'alta' no es válido" in errors[0]

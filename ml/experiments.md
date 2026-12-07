@@ -284,3 +284,123 @@ Frustración:
 - Misma limitación de ejecución única sobre `validation.csv`; sin ajuste ni uso de test manual.
 - `temperature=0.9` implica variabilidad entre ejecuciones.
 - El 1 error de etiqueta fue recuperado por reintento; no se descartaron filas.
+
+
+## T-1.16 — Enfoque 4 (LLM en la nube, Groq) — resultados reales
+
+### Configuración utilizada
+
+- Fecha: 07/12/2026.
+- Enfoque: mismo clasificador y prompt de T-1.15 (sin cambios), ejecutado con proveedor cloud.
+- Proveedor: Groq (`https://api.groq.com/openai/v1`, cliente `urllib`, sin SDK nuevo).
+- Modelo: `openai/gpt-oss-20b` (`LLM_PROVIDER=groq`, `LLM_MODEL=openai/gpt-oss-20b`, `.env` vía `--env-file`; API key no expuesta).
+- Dataset: `ml/data/processed/validation.csv`, **90 tickets** (mismo conjunto que Qwen/Llama).
+- Prompt/etiquetas: `ml/prompts/classify_ticket.txt` y `config/labels.json` sin modificaciones.
+- Mecanismo 429: reintentos con espera por `Retry-After`/`try again in Xs` + backoff exponencial (cap 60s), `rate_limit_max_attempts=6`.
+
+### Ejecución real (por lotes controlados)
+
+La corrida completa directa de 90 tickets no fue usable por límite TPM 8000 (on_demand): 13/90 válidas, 77/90 inválidas, 154 errores HTTP 429 (`llm_cloud_gpt-oss-20b_predictions.csv`, conservado). Se reejecutó en lotes controlados (piloto 5 + 4 lotes de 25/10) guardando parciales por ticket; todos los lotes completaron con 100% JSON válido final.
+
+| Lote | IDs | Válidas | 429 (eventos) | Reintentos | Espera total | Tiempo total | Tiempo medio/ticket* |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Piloto | 5 | 5/5 | 0 | 0 | 0.0 s | 4.1 s | 0.804 s |
+| Batch 02 | 10 | 10/10 | 1 | 1 | 6.0 s | 13.8 s | 1.373 s |
+| Batch 03 | 25 | 25/25 | 19 | 19 | 110.0 s | 134.0 s | 5.351 s |
+| Batch 04 | 25 | 25/25 | 21 | 21 | 93.0 s | 114.9 s | 4.583 s |
+| Batch 05 | 25 | 25/25 | 16 | 16 | 93.0 s | 113.9 s | 4.545 s |
+| **Total (90)** | **90** | **90/90** | **57** | **57** | **302.0 s** | **380.7 s** (suma elapsed) | **4.219 s** |
+
+\*Tiempo medio por ticket = media de `elapsed_seconds` por ticket (incluye esperas de backoff cuando aplican). La suma de `elapsed_seconds` es 379.7 s; el tiempo de pared por lote suma ~380.7 s (lotes ejecutados por separado).
+
+### Respuestas y validez
+
+| Métrica | Resultado |
+|---|---:|
+| Tickets procesados | 90 |
+| Respuestas válidas (JSON + etiquetas permitidas) | 90 (100%) |
+| Respuestas inválidas finales | 0 |
+| Reintentos totales | 57 |
+| Intentos totales | 147 |
+| Errores HTTP 429 (eventos) | 57 (en 50 tickets; todos recuperados) |
+| Errores JSON / etiquetas finales | 0 / 0 |
+| Tiempo medio por ticket | 4.22 s |
+| Tiempo total (suma elapsed) | 379.7 s (6.33 min) |
+
+### Métricas reales con `evaluate.py` (T-1.7)
+
+Evaluación sobre `llm_cloud_gpt-oss-20b_predictions_complete.csv` (consolidado 90 IDs = validation) adaptado con `predictions_for_evaluate.py`.
+
+| Campo | F1 macro |
+|---|---:|
+| product | 0.88 |
+| severity | 0.59 |
+| urgency | 0.59 |
+| frustration | 0.39 |
+| **Media de los cuatro campos** | **0.61** |
+
+| Idioma | F1 macro medio |
+|---|---:|
+| en | 0.58 |
+| es | 0.54 |
+
+Respuestas válidas según evaluador: **100%**.
+
+### Matrices de confusión (filas=real, columnas=predicho)
+
+Producto:
+
+| real \ predicho | Archive | Data Lakes | Documents | Backup | ILM |
+|---|---:|---:|---:|---:|---:|
+| Archive | 17 | 0 | 1 | 0 | 0 |
+| Data Lakes | 0 | 18 | 0 | 0 | 0 |
+| Documents | 0 | 5 | 13 | 0 | 0 |
+| Backup | 0 | 0 | 4 | 14 | 0 |
+| ILM | 0 | 0 | 0 | 1 | 17 |
+
+Severidad:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 23 | 22 | 0 |
+| medium | 17 | 15 | 4 |
+| high | 0 | 0 | 9 |
+
+Urgencia:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 43 | 19 | 1 |
+| medium | 0 | 0 | 0 |
+| high | 0 | 1 | 26 |
+
+Frustración:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 53 | 1 | 0 |
+| medium | 14 | 4 | 0 |
+| high | 2 | 15 | 1 |
+
+### Comparación Qwen vs Llama vs Groq (mismos 90 tickets de validation)
+
+| Métrica | Qwen 2.5 3B (local) | Llama 3.2 3B (local) | Groq `gpt-oss-20b` (cloud) |
+|---|---:|---:|---:|
+| F1 product | 0.84 | 0.69 | **0.88** |
+| F1 severity | 0.40 | 0.48 | **0.59** |
+| F1 urgency | 0.52 | 0.31 | **0.59** |
+| F1 frustration | 0.53 | **0.58** | 0.39 |
+| **F1 macro medio** | 0.57 | 0.51 | **0.61** |
+| F1 medio EN / ES | 0.54 / 0.46 | 0.44 / 0.42 | **0.58 / 0.54** |
+| Respuestas válidas finales | 100% | 100% | 100% |
+| Tiempo medio / ticket | 28.93 s | 23.86 s | **4.22 s** |
+| Tiempo total (90) | 2605.6 s (43.4 min) | 2148.3 s (35.8 min) | **379.7 s** (6.33 min, con 429/backoff) |
+| Dependencia externa | No (Ollama local) | No (Ollama local) | Sí (API Groq + cuota/rate limits) |
+
+### Conclusión T-1.16
+
+- **Calidad (F1 macro medio):** Groq `gpt-oss-20b` gana (0.61) sobre Qwen (0.57) y Llama (0.51). También gana en product/severity/urgency y EN/ES; pierde en frustration (0.39, peor de los tres) con sesgo a subestimar `medium/high`.
+- **Velocidad:** Groq gana claramente (~4.22 s/ticket, 6.3 min total) pese a 57 rate-limit waits; ~6.9x más rápido que Qwen y ~5.7x que Llama en este entorno.
+- **Validez operativa:** 100% JSON válido final en los 90 tickets, pero con fragilidad de cuota: la corrida directa de 90 falló por TPM 8000; en lotes + backoff fue viable.
+- **Limitaciones:** una ejecución por modelo en validation (sin test manual); temperatura 0.9 implica variabilidad; resultados dependen de límites de cuenta Groq (TPM 8000 observado en esta cuenta) y no prueban otros modelos/proveedores.
+- **Recomendación:** usar Groq `gpt-oss-20b` como mejor candidato por calidad media y velocidad, manteniendo fallback local (Qwen) por disponibilidad/coste/cuota; revisar prompt/datos para mejorar `frustration` antes de cerrar T-1.16 como definitivo.

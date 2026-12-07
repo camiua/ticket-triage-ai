@@ -9,6 +9,7 @@ Si encuentra errores, los muestra con la fila y el campo, y termina con código 
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -61,6 +62,51 @@ PREDICTION_RUN_REQUIRED_COLUMNS = [
     "elapsed_seconds",
     "errors",
     "raw_response",
+]
+
+CLASSIFICATION_FIELDS = ["product", "severity", "urgency", "frustration"]
+CV_CLASS_WEIGHTS = {"none", "balanced"}
+
+CV_RESULTS_REQUIRED_COLUMNS = [
+    "config",
+    "C",
+    "class_weight",
+    "f1_product",
+    "f1_severity",
+    "f1_urgency",
+    "f1_frustration",
+    "f1_mean",
+    "f1_mean_target3",
+    "worst_field_f1",
+    "f1_en",
+    "f1_es",
+]
+CV_RESULTS_METRIC_COLUMNS = [
+    "f1_product",
+    "f1_severity",
+    "f1_urgency",
+    "f1_frustration",
+    "f1_mean",
+    "f1_mean_target3",
+    "worst_field_f1",
+    "f1_en",
+    "f1_es",
+]
+
+CV_PREDICTIONS_REQUIRED_COLUMNS = [
+    "config",
+    "C",
+    "class_weight",
+    "id",
+    "language",
+    "true_product",
+    "true_severity",
+    "true_urgency",
+    "true_frustration",
+    "pred_product",
+    "pred_severity",
+    "pred_urgency",
+    "pred_frustration",
 ]
 
 
@@ -128,6 +174,27 @@ def is_prediction_run_csv(columns: list[str]) -> bool:
     return all(column in columns for column in PREDICTION_RUN_REQUIRED_COLUMNS)
 
 
+def is_cv_results_csv(columns: list[str]) -> bool:
+    """CSV de métricas agregadas de validación cruzada de T-1.9."""
+    return columns == CV_RESULTS_REQUIRED_COLUMNS
+
+
+def is_cv_predictions_csv(columns: list[str]) -> bool:
+    """CSV de predicciones out-of-fold de validación cruzada de T-1.9."""
+    return columns == CV_PREDICTIONS_REQUIRED_COLUMNS
+
+
+def _parse_finite_float(value: str) -> float | None:
+    """Convierte texto a float finito; devuelve None si no es válido."""
+    try:
+        number = float(value)
+    except ValueError:
+        return None
+    if not math.isfinite(number):
+        return None
+    return number
+
+
 def validate_prediction_eval_csv(df: pd.DataFrame) -> list[str]:
     """Valida el formato mínimo de un CSV de predicciones para evaluación."""
     errors = []
@@ -179,6 +246,95 @@ def validate_prediction_run_csv(df: pd.DataFrame) -> list[str]:
     return errors
 
 
+def validate_cv_results_csv(df: pd.DataFrame) -> list[str]:
+    """Valida métricas agregadas de validación cruzada (no Contrato A)."""
+    missing = [col for col in CV_RESULTS_REQUIRED_COLUMNS if col not in df.columns]
+    if missing:
+        return [f"Faltan columnas: {', '.join(missing)}"]
+
+    errors = []
+    duplicated = df.loc[df["config"].duplicated(), "config"].unique()
+    for config in duplicated:
+        errors.append(f"La configuración '{config}' está repetida")
+
+    for index, row in df.iterrows():
+        where = f"Fila {index + 2} ({row['config'] or 'sin config'})"
+
+        for col in CV_RESULTS_REQUIRED_COLUMNS:
+            if not row[col].strip():
+                errors.append(f"{where}: '{col}' está vacío")
+
+        if row["class_weight"].strip() and row["class_weight"] not in CV_CLASS_WEIGHTS:
+            errors.append(
+                f"{where}: 'class_weight' = '{row['class_weight']}' no es válido (opciones: balanced, none)"
+            )
+
+        if row["C"].strip():
+            c_value = _parse_finite_float(row["C"])
+            if c_value is None or c_value <= 0:
+                errors.append(f"{where}: 'C' = '{row['C']}' no es un número válido")
+
+        for col in CV_RESULTS_METRIC_COLUMNS:
+            if not row[col].strip():
+                continue
+            value = _parse_finite_float(row[col])
+            if value is None or not 0 <= value <= 1:
+                errors.append(
+                    f"{where}: '{col}' = '{row[col]}' debe ser un número entre 0 y 1"
+                )
+
+    return errors
+
+
+def validate_cv_predictions_csv(
+    df: pd.DataFrame, labels: dict[str, list[str]]
+) -> list[str]:
+    """Valida predicciones out-of-fold de validación cruzada (no Contrato A)."""
+    missing = [col for col in CV_PREDICTIONS_REQUIRED_COLUMNS if col not in df.columns]
+    if missing:
+        return [f"Faltan columnas: {', '.join(missing)}"]
+
+    errors = []
+    duplicated = df.loc[df.duplicated(["config", "id"]), ["config", "id"]]
+    for _, row in duplicated.drop_duplicates().iterrows():
+        errors.append(
+            f"La combinación config/id '{row['config']}' + '{row['id']}' está repetida"
+        )
+
+    for index, row in df.iterrows():
+        where = f"Fila {index + 2} ({row['id'] or 'sin id'}, {row['config'] or 'sin config'})"
+
+        for col in CV_PREDICTIONS_REQUIRED_COLUMNS:
+            if not row[col].strip():
+                errors.append(f"{where}: '{col}' está vacío")
+
+        if row["class_weight"].strip() and row["class_weight"] not in CV_CLASS_WEIGHTS:
+            errors.append(
+                f"{where}: 'class_weight' = '{row['class_weight']}' no es válido (opciones: balanced, none)"
+            )
+
+        if row["C"].strip():
+            c_value = _parse_finite_float(row["C"])
+            if c_value is None or c_value <= 0:
+                errors.append(f"{where}: 'C' = '{row['C']}' no es un número válido")
+
+        if row["language"].strip() and row["language"] not in labels["language"]:
+            errors.append(
+                f"{where}: 'language' = '{row['language']}' no es válido (opciones: {', '.join(labels['language'])})"
+            )
+
+        for field in CLASSIFICATION_FIELDS:
+            for prefix in ("true_", "pred_"):
+                col = f"{prefix}{field}"
+                value = row[col].strip()
+                if value and value not in labels[field]:
+                    errors.append(
+                        f"{where}: '{col}' = '{row[col]}' no es válido (opciones: {', '.join(labels[field])})"
+                    )
+
+    return errors
+
+
 def validate_file(path: Path, labels: dict[str, list[str]]) -> list[str]:
     """Valida un CSV según su tipo (dataset de contrato o resultado de experimento)."""
     dataframe = read_csv(path)
@@ -187,6 +343,10 @@ def validate_file(path: Path, labels: dict[str, list[str]]) -> list[str]:
         return validate_prediction_eval_csv(dataframe)
     if is_prediction_run_csv(columns):
         return validate_prediction_run_csv(dataframe)
+    if is_cv_results_csv(columns):
+        return validate_cv_results_csv(dataframe)
+    if is_cv_predictions_csv(columns):
+        return validate_cv_predictions_csv(dataframe, labels)
     return validate(dataframe, labels)
 
 

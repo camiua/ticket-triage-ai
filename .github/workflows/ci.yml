@@ -35,9 +35,10 @@ jobs:
       - name: Pytest
         run: uv run --frozen pytest backend/tests ml/tests
 
-      # Comprueba que todos los CSV de datos cumplen el Contrato A (T-1.4).
+      # Comprueba que los CSV de datos cumplen el Contrato A (T-1.4).
+      # Los CSV de predicciones/evaluacion de experimentos no son datasets de entrada.
       - name: Validar datos
-        run: uv run --frozen python -m ml.src.validate ml/data/*/*.csv
+        run: uv run --frozen python -m ml.src.validate ml/data/seed/*.csv ml/data/manual_test/*.csv ml/data/processed/train.csv ml/data/processed/validation.csv ml/data/processed/generated.csv
 
   frontend:
     name: Frontend (ESLint + Build)

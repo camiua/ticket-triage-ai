@@ -12,12 +12,12 @@ En esta fase inicial (Fase 0) la API expone `GET /api/health` y el frontend mues
 
 Según las dependencias reales del repositorio:
 
-- **Backend y ML:** Python 3.12, `uv` (`pyproject.toml` + `uv.lock`), FastAPI, Uvicorn y pydantic-settings; pandas, scikit-learn y joblib.
+- **Backend y ML:** Python 3.12, `uv` (`pyproject.toml` + `uv.lock`), FastAPI, Uvicorn y pydantic-settings; pandas, scikit-learn, joblib y sentence-transformers.
 - **Desarrollo Python:** pytest, ruff y pre-commit.
 - **Frontend:** React 19, TypeScript, Vite, ESLint y Prettier. Las dependencias se fijan en `frontend/package.json` y `frontend/package-lock.json`.
 - **Contenedores:** Docker y Docker Compose (`backend/Dockerfile`, `frontend/Dockerfile` y `docker-compose.yml`).
 
-El plan prevé SQLAlchemy, SQLite, sentence-transformers y Nivo para fases posteriores, pero todavía no figuran en las dependencias instaladas.
+El plan prevé SQLAlchemy, SQLite y Nivo para fases posteriores, pero todavía no figuran en las dependencias instaladas.
 
 ## Estructura principal
 

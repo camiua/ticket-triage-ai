@@ -75,6 +75,270 @@ Predice siempre el valor más frecuente de cada campo en train: `Archive` · `lo
 
 *F1 por campo medido sobre el test manual.*
 
+## T-1.9 — Enfoque 2: embeddings + Regresión Logística (resultados reales)
+
+### Configuración utilizada
+
+- Fecha: 07/12/2026.
+- Enfoque: embeddings multilingües + una Regresión Logística independiente por campo (D-8, D-9).
+- Modelo: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensiones, en CPU; embeddings normalizados.
+- Entrada: `subject` + `description`; el idioma no se añadió como variable.
+- Dataset: `ml/data/processed/train.csv` (360 tickets) para entrenar; `validation.csv` (90 tickets) para medir. No se usó el test manual.
+- Etiquetas: `config/labels.json` sin cambios.
+- Semilla: `42`, la misma convención de T-1.6.
+- Regresión Logística: `max_iter=2000`, `class_weight="balanced"`, `random_state=42`.
+- Dependencia añadida: `sentence-transformers>=6.3.0` (`pyproject.toml` y `uv.lock`).
+- Comando: `uv run python -m ml.src.embeddings_logistic`.
+- Salida para `evaluate.py`: `ml/data/processed/embeddings_logistic_validation_predictions.csv` (90 IDs únicos, sin predicciones ausentes).
+
+### Tiempo real
+
+| Métrica | Ejecución 1 | Ejecución 2 (reproducibilidad) |
+|---|---:|---:|
+| Entrenamiento (incluye embeddings de train) | 48,42 s | 44,92 s |
+| Predicción | 0,0340 s/ticket | 0,0261 s/ticket |
+| Predicciones válidas | 90/90 (100 %) | 90/90 (100 %) |
+
+Las dos ejecuciones produjeron el mismo SHA-256 en el CSV (`86DDF5A6AE274FF90FE3095EA514AF87FE4BCA187F92884B1100C2221D2B0BDC`), por lo que el resultado es reproducible con el modelo ya descargado.
+
+### Métricas reales con `evaluate.py` (T-1.7)
+
+| Campo | F1 macro exacto | F1 macro redondeado |
+|---|---:|---:|
+| product | 0,8522246031197438 | 0,85 |
+| severity | 0,4234181615908775 | 0,42 |
+| urgency | 0,36161757830762037 | 0,36 |
+| frustration | 0,24444444444444444 | 0,24 |
+| **Media de los cuatro campos** | **0,4704261968656715** | **0,47** |
+
+| Idioma | F1 macro medio de los cuatro campos |
+|---|---:|
+| en | 0,394967076842697 |
+| es | 0,661186974789916 |
+
+Respuestas válidas según el evaluador: **100 %**. No faltó ninguna predicción y los 90 IDs coinciden con validation.
+
+### Matrices de confusión (filas = real, columnas = predicho)
+
+Producto:
+
+| real \ predicho | Archive | Data Lakes | Documents | Backup | ILM |
+|---|---:|---:|---:|---:|---:|
+| Archive | 17 | 0 | 0 | 0 | 1 |
+| Data Lakes | 3 | 15 | 0 | 0 | 0 |
+| Documents | 8 | 1 | 9 | 0 | 0 |
+| Backup | 0 | 0 | 0 | 18 | 0 |
+| ILM | 0 | 0 | 0 | 0 | 18 |
+
+Severidad:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 28 | 8 | 9 |
+| medium | 19 | 7 | 10 |
+| high | 2 | 0 | 7 |
+
+Urgencia:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 43 | 10 | 10 |
+| medium | 0 | 0 | 0 |
+| high | 18 | 0 | 9 |
+
+Frustración:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 44 | 9 | 1 |
+| medium | 16 | 0 | 2 |
+| high | 6 | 12 | 0 |
+
+### Observaciones
+
+- El F1 macro medio (0,47) supera al modelo de referencia (0,24) y se obtiene en 0,0340 s/ticket de predicción.
+- `product` fue el mejor campo (0,85): `Backup` e `ILM` se clasificaron perfectamente; los errores principales fueron `Documents` → `Archive` (8) y `Data Lakes` → `Archive` (3).
+- `severity` (0,42) y `urgency` (0,36) confunden sobre todo `low` con `medium`/`high`; en urgencia el modelo predijo `medium` 10 veces, todas sobre casos reales `low` (validation no contiene `medium`), y clasificó 18 tickets `high` como `low`.
+- `frustration` fue el campo más débil (0,24): nunca predijo `high`; los casos `high` se repartieron entre `medium` (12) y `low` (6), y los `medium` se predijeron mayoritariamente como `low` (16).
+- El resultado en español (0,66) fue mejor que en inglés (0,39) sobre estos 90 tickets; no se ha ajustado nada con validation.
+- Esta sección registra el resultado de T-1.9; la comparativa formal de los cuatro enfoques corresponde a T-1.10.
+
+### Limitaciones
+
+- Una única partición de validation y una sola configuración del modelo; no se hizo búsqueda de hiperparámetros ni de modelo de embeddings.
+- No se usó el test manual para entrenar, ajustar ni seleccionar, de acuerdo con D-7.
+- Los tiempos incluyen la carga del modelo y dependen del equipo; la descarga inicial del modelo no se repite si ya está en caché.
+- Las pruebas unitarias usan un embedder simulado y no descargan el modelo; las métricas de esta sección provienen de la ejecución real con `sentence-transformers`.
+
+## T-1.9 — Optimización con validación cruzada interna (sin validation)
+
+### Configuración del experimento
+
+- Fecha: 07/12/2026.
+- Objetivo: elegir `C` y `class_weight` para la regresión logística sin usar `validation.csv`; la evaluación final sobre validation queda pendiente.
+- Dataset: `ml/data/processed/train.csv` (**360 tickets**). No se leyó `validation.csv` ni `test.csv`.
+- Embeddings: mismo modelo multilingüe de la implementación base, calculados una sola vez sobre todo train.
+- Validación cruzada: 5 folds con `StratifiedGroupKFold` (`shuffle=True`, `random_state=42`), agrupando por `seed_id` y estratificando cada campo por separado.
+- Grid: `C ∈ {0,1; 0,5; 1,0; 2,0; 5,0}` × `class_weight ∈ {None, balanced}` (`max_iter=2000`, semilla 42).
+- Selección: mayor F1 macro medio OOF, con guardrail para no degradar `product` más de 0,03 respecto a `C=1/balanced`. Las 10 configuraciones respetan el guardrail (suelo 0,8053; mínimo observado 0,8178).
+- Salidas: `ml/data/processed/embeddings_logistic_cv_results.csv` y `ml/data/processed/embeddings_logistic_cv_predictions.csv` (predicciones OOF). No se sobrescribió ningún artefacto del baseline.
+
+### Resultados OOF
+
+`Media 3*` es la media de `severity`, `urgency` y `frustration`. `Δ media` es la diferencia frente a `C=1/balanced` bajo la misma CV.
+
+| Configuración | product | severity | urgency | frustration | Media 4 | Δ media | Media 3* | en | es |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `C=0,1/none` | 0,8178 | 0,4516 | 0,2626 | 0,2626 | 0,4487 | -0,1637 | 0,3256 | 0,4448 | 0,4555 |
+| `C=0,1/balanced` | 0,8453 | 0,5651 | 0,4724 | 0,4548 | 0,5844 | -0,0280 | 0,4974 | 0,5663 | 0,6092 |
+| `C=0,5/none` | 0,8299 | 0,5543 | 0,4703 | 0,5095 | 0,5910 | -0,0214 | 0,5114 | 0,5587 | 0,6386 |
+| `C=0,5/balanced` | 0,8361 | 0,5774 | 0,4950 | 0,5086 | 0,6043 | -0,0081 | 0,5270 | 0,5887 | 0,6221 |
+| `C=1/none` | 0,8328 | 0,5628 | 0,5110 | 0,5335 | 0,6100 | -0,0024 | 0,5358 | 0,5876 | 0,6423 |
+| `C=1/balanced` (baseline CV) | 0,8353 | 0,5782 | 0,5017 | 0,5343 | 0,6124 | 0,0000 | 0,5381 | 0,5920 | 0,6353 |
+| `C=2/none` | 0,8346 | 0,5661 | 0,5121 | 0,5509 | 0,6159 | +0,0035 | 0,5430 | 0,5926 | 0,6483 |
+| `C=2/balanced` | 0,8346 | 0,5777 | 0,5052 | 0,5515 | 0,6172 | +0,0048 | 0,5448 | 0,5939 | 0,6440 |
+| `C=5/none` | 0,8370 | 0,5584 | 0,5158 | 0,5637 | 0,6187 | +0,0063 | 0,5460 | 0,5958 | 0,6510 |
+| `C=5/balanced` | 0,8370 | 0,5663 | 0,5018 | 0,5745 | 0,6199 | +0,0075 | 0,5475 | 0,5941 | 0,6502 |
+
+Referencia original de T-1.9 sobre validation (no directamente comparable con la tabla OOF): product 0,8522; severity 0,4234; urgency 0,3616; frustration 0,2444; media 0,4704. La comparación justa con la tabla es la fila `C=1/balanced` bajo la misma CV: media 0,6124.
+
+### Mejor configuración
+
+- **Mejor configuración global: `C=5/balanced`**, con media OOF 0,6199 y media de los tres campos objetivo 0,5475.
+- Frente a `C=1/balanced` en la misma CV: product +0,0017, severity -0,0120, urgency +0,0001, frustration +0,0401, media +0,0075, media objetivo +0,0094, en +0,0021, es +0,0149.
+- La mejora global viene sobre todo de `frustration`; `urgency` queda prácticamente igual y `severity` baja ligeramente. No se degrada `product`.
+- Mejores configuraciones por campo: `product` = `C=0,1/balanced` (0,8453); `severity` = `C=1/balanced` (0,5782); `urgency` = `C=5/none` (0,5158); `frustration` = `C=5/balanced` (0,5745).
+- Combinando esas cuatro elecciones por campo sobre las mismas predicciones OOF, la media sería 0,6284 (objetivo 0,5562; en 0,6095; es 0,6491). Es un cálculo derivado, no una configuración nueva reentrenada ni evaluada en validation.
+- Recomendación: si se acepta una configuración por campo, llevar a evaluación final esa variante; si se exige una única configuración global, llevar `C=5/balanced`. En ambos casos la evaluación sobre validation sigue pendiente.
+
+### Limitaciones
+
+- La selección se hizo solo con train; no se usó validation para elegir hiperparámetros.
+- La distribución de validation difiere de train: no hay `urgency=medium`, `severity=high` tiene solo 9 casos y el subconjunto español es pequeño y poco representativo. El rendimiento final puede cambiar, sobre todo en urgency.
+- Las métricas OOF no son directamente comparables con las métricas originales de validation: distinto conjunto, distinta partición y todos los campos se predicen fuera de fold.
+- Una sola semilla y 5 folds; no se hizo validación cruzada repetida ni búsqueda fuera del grid aprobado.
+- No se probaron cambios de embeddings, preprocesamiento, calibración ni otros modelos; el alcance es únicamente `C` y `class_weight`.
+- La variante por campo se deriva de predicciones OOF ya existentes; no se ha implementado todavía como configuración de evaluación final.
+
+## T-1.9 — Evaluación final en validation: híbrido por campo vs global C=5/balanced
+
+### Configuración evaluada
+
+- Fecha: 07/12/2026.
+- La configuración híbrida se eligió antes de mirar validation, usando solo las métricas OOF de la sección anterior.
+- Evaluación final ejecutada **una sola vez**, sin reentrenar ni reajustar después de ver validation.
+- Mismo modelo de embeddings, mismo `train.csv` (360), mismo `validation.csv` (90) y mismo evaluador de T-1.7.
+- No se usó el test manual.
+- Configuración híbrida:
+  - `product`: `C=0,1`, `class_weight="balanced"`.
+  - `severity`: `C=1,0`, `class_weight="balanced"`.
+  - `urgency`: `C=5,0`, `class_weight=None`.
+  - `frustration`: `C=5,0`, `class_weight="balanced"`.
+- Comparador solicitado: configuración global `C=5/balanced` en los cuatro campos.
+- Predicciones nuevas:
+  - `ml/data/processed/embeddings_logistic_hybrid_validation_predictions.csv`.
+  - `ml/data/processed/embeddings_logistic_global_c5_balanced_validation_predictions.csv`.
+- Baseline y resultados de CV conservados; sus hashes no cambiaron.
+
+### Métricas por campo, media e idioma
+
+| Enfoque | product | severity | urgency | frustration | Media | Δ media vs baseline | en | es | Válidas |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Baseline original T-1.9 | 0,8522 | 0,4234 | 0,3616 | 0,2444 | 0,4704 | — | 0,3950 | 0,6612 | 100 % |
+| Híbrido por campo | 0,8192 | 0,4234 | 0,3548 | 0,2552 | 0,4631 | -0,0073 | 0,3954 | 0,6103 | 100 % |
+| Global `C=5/balanced` | 0,8605 | 0,4557 | 0,3676 | 0,2552 | 0,4847 | +0,0143 | 0,4030 | 0,6609 | 100 % |
+
+### Comparación
+
+- **El híbrido no mejora el resultado en validation.** Su media es 0,4631, inferior al baseline original (0,4704) y al global `C=5/balanced` (0,4847).
+- Frente al baseline, el híbrido solo mejora `frustration` (+0,0108); `severity` queda igual, `product` cae -0,0331 y `urgency` cae -0,0068. En español baja -0,0509 y en inglés queda prácticamente igual (+0,0005).
+- La mejora OOF de frustration no compensó la pérdida de product y urgency. La ganancia de CV no se transfirió a validation.
+- El global `C=5/balanced` supera al híbrido en product (+0,0414), severity (+0,0322) y urgency (+0,0128), y empata en frustration. Su media es +0,0216 superior a la del híbrido.
+- El global `C=5/balanced` también supera al baseline original en los cuatro campos y en la media (+0,0143), aunque esta comparación no lo convierte automáticamente en la configuración seleccionada: el híbrido fue el candidato elegido por CV y cambiar la decisión después de ver validation sería una selección post-hoc.
+- `severity` del híbrido es idéntica al baseline porque usa la misma configuración (`C=1/balanced`). `frustration` es idéntica al global porque ambos usan `C=5/balanced`. La diferencia entre híbrido y global está en product y urgency.
+
+### Matrices de confusión del híbrido (filas = real, columnas = predicho)
+
+Producto:
+
+| real \ predicho | Archive | Data Lakes | Documents | Backup | ILM |
+|---|---:|---:|---:|---:|---:|
+| Archive | 15 | 1 | 0 | 0 | 2 |
+| Data Lakes | 4 | 14 | 0 | 0 | 0 |
+| Documents | 7 | 2 | 9 | 0 | 0 |
+| Backup | 0 | 0 | 0 | 18 | 0 |
+| ILM | 0 | 0 | 0 | 0 | 18 |
+
+Severidad:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 28 | 8 | 9 |
+| medium | 19 | 7 | 10 |
+| high | 2 | 0 | 7 |
+
+Urgencia:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 60 | 1 | 2 |
+| medium | 0 | 0 | 0 |
+| high | 23 | 0 | 4 |
+
+Frustración:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 49 | 4 | 1 |
+| medium | 18 | 0 | 0 |
+| high | 7 | 11 | 0 |
+
+### Matrices de confusión del global C=5/balanced (filas = real, columnas = predicho)
+
+Producto:
+
+| real \ predicho | Archive | Data Lakes | Documents | Backup | ILM |
+|---|---:|---:|---:|---:|---:|
+| Archive | 16 | 0 | 0 | 0 | 2 |
+| Data Lakes | 1 | 17 | 0 | 0 | 0 |
+| Documents | 8 | 1 | 9 | 0 | 0 |
+| Backup | 0 | 0 | 0 | 18 | 0 |
+| ILM | 0 | 0 | 0 | 0 | 18 |
+
+Severidad:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 28 | 8 | 9 |
+| medium | 19 | 8 | 9 |
+| high | 1 | 0 | 8 |
+
+Urgencia:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 51 | 5 | 7 |
+| medium | 0 | 0 | 0 |
+| high | 20 | 0 | 7 |
+
+Frustración:
+
+| real \ predicho | low | medium | high |
+|---|---:|---:|---:|
+| low | 49 | 4 | 1 |
+| medium | 18 | 0 | 0 |
+| high | 7 | 11 | 0 |
+
+### Limitaciones
+
+- Validation tiene solo 90 tickets y una única partición; no hay intervalos de confianza ni prueba de significación estadística.
+- No contiene ningún caso `urgency=medium`: el modelo predice esa clase en 1 caso del híbrido (desde `low`) y 5 del global, pero no puede acertarla.
+- `severity=high` tiene solo 9 casos y `frustration=medium/high` 18 cada uno; los F1 por clase son sensibles a pocos errores.
+- El español son solo 18 tickets y su composición no representa todo el dominio; las diferencias por idioma deben interpretarse con cautela.
+- La comparación global vs híbrido usa validation, pero la selección inicial se hizo por CV. Cambiar ahora al global porque gana en validation sería usar validation para seleccionar; requiere una decisión metodológica explícita y, preferiblemente, confirmación en un conjunto no usado.
+- No se probó calibración, umbrales por clase, otros embeddings ni el test manual.
+- La evaluación final se ejecutó una sola vez para ambos candidatos; no se hizo una segunda pasada ni ajuste posterior.
+
 ## T-1.15 — LLM local como clasificador (resultados reales)
 
 ### Configuración utilizada

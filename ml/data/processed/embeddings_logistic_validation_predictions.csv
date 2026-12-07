@@ -1,0 +1,91 @@
+id,product,severity,urgency,frustration
+TCK-0005,Archive,low,low,low
+TCK-0006,Archive,high,high,medium
+TCK-0014,Data Lakes,low,low,low
+TCK-0015,Data Lakes,low,low,medium
+TCK-0024,ILM,high,low,low
+TCK-0031,Documents,medium,low,low
+TCK-0032,Archive,high,low,medium
+TCK-0042,Backup,low,medium,low
+TCK-0044,Backup,medium,low,low
+TCK-0048,ILM,low,medium,low
+TCK-0005-V01,Archive,low,low,low
+TCK-0005-V02,Archive,low,low,low
+TCK-0005-V03,Archive,low,low,low
+TCK-0005-V04,Archive,low,low,low
+TCK-0005-V05,Archive,low,low,low
+TCK-0005-V06,Archive,low,low,low
+TCK-0005-V07,ILM,low,low,low
+TCK-0005-V08,Archive,low,low,low
+TCK-0006-V01,Archive,high,high,medium
+TCK-0006-V02,Archive,high,high,medium
+TCK-0006-V03,Archive,low,high,medium
+TCK-0006-V04,Archive,high,high,medium
+TCK-0006-V05,Archive,high,high,medium
+TCK-0006-V06,Archive,high,low,medium
+TCK-0006-V07,Archive,high,high,medium
+TCK-0006-V08,Archive,high,high,medium
+TCK-0014-V01,Data Lakes,low,low,low
+TCK-0014-V02,Archive,low,low,low
+TCK-0014-V03,Data Lakes,low,low,low
+TCK-0014-V04,Data Lakes,low,low,low
+TCK-0014-V05,Data Lakes,low,low,low
+TCK-0014-V06,Data Lakes,low,high,high
+TCK-0014-V07,Archive,low,high,high
+TCK-0014-V08,Archive,low,low,low
+TCK-0015-V01,Data Lakes,low,low,low
+TCK-0015-V02,Data Lakes,low,low,low
+TCK-0015-V03,Data Lakes,low,low,low
+TCK-0015-V04,Data Lakes,low,low,low
+TCK-0015-V05,Data Lakes,low,low,low
+TCK-0015-V06,Data Lakes,low,low,medium
+TCK-0015-V07,Data Lakes,low,low,medium
+TCK-0015-V08,Data Lakes,low,low,low
+TCK-0024-V01,ILM,high,high,low
+TCK-0024-V02,ILM,low,low,low
+TCK-0024-V03,ILM,high,high,medium
+TCK-0024-V04,ILM,high,high,medium
+TCK-0024-V05,ILM,high,low,low
+TCK-0024-V06,ILM,high,high,low
+TCK-0024-V07,ILM,low,high,low
+TCK-0024-V08,ILM,high,high,medium
+TCK-0031-V01,Documents,medium,low,high
+TCK-0031-V02,Documents,medium,low,low
+TCK-0031-V03,Documents,medium,low,low
+TCK-0031-V04,Documents,medium,low,low
+TCK-0031-V05,Documents,medium,low,low
+TCK-0031-V06,Documents,medium,low,low
+TCK-0031-V07,Documents,medium,low,low
+TCK-0031-V08,Documents,low,low,low
+TCK-0032-V01,Archive,high,low,low
+TCK-0032-V02,Data Lakes,high,low,low
+TCK-0032-V03,Archive,high,high,medium
+TCK-0032-V04,Archive,high,low,low
+TCK-0032-V05,Archive,high,high,medium
+TCK-0032-V06,Archive,high,low,medium
+TCK-0032-V07,Archive,high,low,medium
+TCK-0032-V08,Archive,high,high,medium
+TCK-0042-V01,Backup,low,low,low
+TCK-0042-V02,Backup,low,medium,low
+TCK-0042-V03,Backup,low,low,low
+TCK-0042-V04,Backup,low,low,low
+TCK-0042-V05,Backup,low,medium,low
+TCK-0042-V06,Backup,high,medium,low
+TCK-0042-V07,Backup,low,low,low
+TCK-0042-V08,Backup,low,low,low
+TCK-0044-V01,Backup,medium,low,low
+TCK-0044-V02,Backup,medium,low,low
+TCK-0044-V03,Backup,medium,low,low
+TCK-0044-V04,Backup,medium,low,low
+TCK-0044-V05,Backup,high,low,low
+TCK-0044-V06,Backup,medium,low,low
+TCK-0044-V07,Backup,medium,low,low
+TCK-0044-V08,Backup,low,low,low
+TCK-0048-V01,ILM,low,medium,low
+TCK-0048-V02,ILM,low,medium,low
+TCK-0048-V03,ILM,low,low,low
+TCK-0048-V04,ILM,low,low,low
+TCK-0048-V05,ILM,low,medium,low
+TCK-0048-V06,ILM,low,low,low
+TCK-0048-V07,ILM,low,medium,low
+TCK-0048-V08,ILM,low,medium,low

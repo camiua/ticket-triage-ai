@@ -241,3 +241,6 @@ dist/
 # Modelos: solo se sube el modelo final de models/
 *.joblib
 !models/*.joblib
+
+# T-1.16 pendiente: no subir predicciones LLM cloud locales
+ml/data/processed/llm_cloud_gpt-oss-20b_predictions.csv

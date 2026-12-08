@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-08T12:55:31+00:00",
-  "git_commit": "6f27c605e799831c554b363d0d506e98759d5156",
+  "generated_at": "2026-12-08T17:11:24+00:00",
+  "git_commit": "52323dbc4621f2a1d2089530086b9dfff8c26bce",
   "dataset": "validation",
   "tickets": 90,
   "inputs": {
     "ml/data/processed/validation.csv": "ea45abf9f0613013fab2a40f70183670ea7aefca212dff08f0fbaa7391e072c8",
     "ml/data/processed/tfidf_logistic_validation_predictions.csv": "59fae7e73dd430ef6a72bf205f2a5606a22909487a5284a52a143633090b206f",
     "ml/data/processed/embeddings_logistic_hybrid_validation_predictions.csv": "3d92f7cff69b033c9a59312d036a845f2508aa9a80f88d9c769be984e40f4aa9",
-    "ml/data/processed/llm_local_predictions_eval.csv": "bd24327bc9ca1c3f214595a88d2659cb67170b56f4e15e861991e891f6253062",
+    "ml/data/processed/llm_local_qwen2.5-3b_temp0_predictions_eval.csv": "3d0f7bd4a0f8a00d7950c12c3d7d16e708301432ae7fde76beb73d322bd7d479",
     "ml/data/processed/llm_local_llama3.2-3b_predictions_eval.csv": "12c43281a37a464ccbd66dd5f99a450f8e1965825090bc77ab2c8af48e15c824",
     "ml/data/processed/llm_cloud_gpt-oss-20b_predictions_complete_eval.csv": "c883c2e699ea559319e480d2f34709d295eb7c1c9dcebde063c52f07f0a441fe",
-    "ml/data/processed/llm_local_predictions.csv": "e6510a0b7f5576eab0b446f55e17d223fc8f9cb1a34ec7beadc54ea700f23ac5",
+    "ml/data/processed/llm_local_qwen2.5-3b_temp0_predictions.csv": "e3ef25bf364d3121d39a547c004c824825070bf535e7460ab6beaea7ddb5f659",
     "ml/data/processed/llm_local_llama3.2-3b_predictions.csv": "281f98cfb2a3f0b678b4c7baebdc05ff6845263e49b600d3a9eb397ad0140da0",
     "ml/data/processed/llm_cloud_gpt-oss-20b_predictions_complete.csv": "7efd2b3780104d81664483c6ed25d3a94e8ce9d4ede03bc25ef00884ec4f3060"
   },
@@ -37,18 +37,18 @@
       "name": "qwen2.5:3b",
       "kind": "LLM local",
       "f1": {
-        "product": 0.8376,
-        "severity": 0.4036,
-        "urgency": 0.5207,
-        "frustration": 0.5271
+        "product": 0.8592,
+        "severity": 0.3799,
+        "urgency": 0.5289,
+        "frustration": 0.4786
       },
-      "f1_mean": 0.5722,
+      "f1_mean": 0.5616,
       "f1_by_language": {
-        "en": 0.543,
-        "es": 0.4591
+        "en": 0.5842,
+        "es": 0.5048
       },
       "valid_percent": 100.0,
-      "seconds_per_ticket": 28.928366666666665,
+      "seconds_per_ticket": 24.04714444444445,
       "missing_predictions": 0
     },
     {

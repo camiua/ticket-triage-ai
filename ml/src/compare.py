@@ -71,8 +71,8 @@ APPROACHES = [
     Approach(
         name="qwen2.5:3b",
         kind="LLM local",
-        predictions=PROCESSED / "llm_local_predictions_eval.csv",
-        run=PROCESSED / "llm_local_predictions.csv",
+        predictions=PROCESSED / "llm_local_qwen2.5-3b_temp0_predictions_eval.csv",
+        run=PROCESSED / "llm_local_qwen2.5-3b_temp0_predictions.csv",
     ),
     Approach(
         name="llama3.2:3b",

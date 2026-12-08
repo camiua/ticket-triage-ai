@@ -1,0 +1,41 @@
+id,product,severity,urgency,frustration
+TCK-0101,Documents,low,low,low
+TCK-0102,Documents,low,low,medium
+TCK-0103,Documents,high,high,low
+TCK-0104,Documents,low,low,low
+TCK-0105,Documents,low,low,low
+TCK-0106,Documents,high,high,low
+TCK-0107,Documents,high,medium,high
+TCK-0108,Documents,low,low,low
+TCK-0109,Backup,high,high,low
+TCK-0110,Backup,low,low,low
+TCK-0111,Backup,high,high,medium
+TCK-0112,Backup,low,low,low
+TCK-0113,Backup,low,low,low
+TCK-0114,Backup,high,high,high
+TCK-0115,Backup,low,low,low
+TCK-0116,Backup,high,high,high
+TCK-0117,ILM,low,low,low
+TCK-0118,ILM,high,medium,low
+TCK-0119,ILM,low,medium,low
+TCK-0120,Archive,low,low,low
+TCK-0121,Archive,low,low,low
+TCK-0122,Archive,low,low,low
+TCK-0123,Documents,low,low,low
+TCK-0124,Documents,high,high,low
+TCK-0125,Archive,low,low,low
+TCK-0126,Documents,high,low,low
+TCK-0127,Archive,medium,medium,low
+TCK-0128,Documents,low,low,low
+TCK-0129,Data Lakes,medium,low,low
+TCK-0130,Data Lakes,low,low,low
+TCK-0131,Data Lakes,high,high,low
+TCK-0132,Data Lakes,low,low,low
+TCK-0133,Data Lakes,low,low,low
+TCK-0134,Data Lakes,high,medium,low
+TCK-0135,Data Lakes,high,low,low
+TCK-0136,Data Lakes,low,medium,low
+TCK-0137,ILM,medium,low,low
+TCK-0138,Data Lakes,medium,low,low
+TCK-0139,ILM,low,low,low
+TCK-0140,ILM,high,low,low

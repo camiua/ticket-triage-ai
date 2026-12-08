@@ -867,4 +867,30 @@ Generada con `uv run python -m ml.src.compare`, que evalúa las predicciones ya 
 - Los LLM aciertan más en severidad, urgencia y frustración, que dependen del tono y del contexto.
 - El ML clásico es miles de veces más rápido. En producto, los embeddings (0,82) se acercan a los LLM.
 - Groq ofrece el mejor equilibrio: el mayor F1 medio y el LLM más rápido. Qwen es la mejor alternativa local, sin enviar datos fuera.
-- Pendiente: decisión del enfoque por defecto y su medición en el test manual.
+- Con 90 tickets y una sola ejecución por modelo, las diferencias pequeñas de F1 (por ejemplo, 0,61 frente a 0,56) pueden deberse al azar. Las diferencias de tiempo sí son claras.
+
+### Decisión (D-20)
+
+- **Enfoque por defecto: Groq `openai/gpt-oss-20b`** (LLM en la nube). Es el de mayor F1 medio en validation (0,61) y el LLM más rápido (4,2 s/ticket). Además, en la versión desplegada no hay Ollama.
+- **Alternativa local: `qwen2.5:3b`** con Ollama, para cuando los tickets no puedan salir de la empresa.
+- La elección se hizo con validation. El test manual se usó después, una sola vez, para medir el elegido y la alternativa local (D-7).
+
+### Test manual (40 tickets, escritos a mano)
+
+Medido con `uv run --env-file .env python -m ml.src.manual_test_llm --provider <proveedor> --model <modelo>`, que reutiliza el clasificador de T-1.15 (mismo prompt, `temperature=0` y validación de las respuestas) y el evaluador de T-1.7. No se cambió nada después de ver los resultados.
+
+| Modelo | F1 product | F1 severity | F1 urgency | F1 frustration | **F1 medio** | F1 en | F1 es | Válidas | s/ticket |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| gpt-oss-20b (Groq) | 0,84 | 0,73 | 0,77 | 0,64 | **0,75** | 0,71 | 0,77 | 100 % | 5,1 |
+| qwen2.5:3b (local) | 0,67 | 0,28 | 0,37 | 0,65 | **0,49** | 0,55 | 0,41 | 100 % | 14,8 |
+
+- Predicciones: `ml/data/processed/llm_gpt-oss-20b_manual_test_predictions(_eval).csv` y `ml/data/processed/llm_qwen2.5-3b_manual_test_predictions(_eval).csv`.
+- Groq: 36 reintentos por el límite de uso del plan gratuito (error 429); el tiempo por ticket incluye esas esperas.
+- Qwen se ejecutó en otro portátil que en validation (14,8 s/ticket frente a 24,0): el tiempo local depende del equipo.
+
+### Observaciones del test manual
+
+- **Groq confirma la decisión:** 0,75 de F1 medio, por encima del objetivo de 0,70 fijado con esta medición (§1.5 de la spec).
+- **Groq sube respecto a validation** (0,61 → 0,75), sobre todo en severidad, urgencia y frustración. La explicación más probable está en los datos: el test manual se etiquetó a mano con la guía, mientras que las variaciones de validation heredan las etiquetas de su semilla aunque el LLM cambie el tono al reescribirlas. Con 40 tickets, además, unos pocos aciertos mueven bastante el F1.
+- **Qwen baja respecto a validation** (0,56 → 0,49), sobre todo en severidad (0,28), urgencia (0,37) y en español (0,41). Como alternativa local, cumple su función de no enviar datos fuera, pero con una pérdida clara de acierto.
+- Las dos respuestas válidas al 100 %: el prompt y la validación de T-1.15 funcionan también con tickets escritos a mano.

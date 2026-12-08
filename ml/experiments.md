@@ -75,6 +75,83 @@ Predice siempre el valor más frecuente de cada campo en train: `Archive` · `lo
 
 *F1 por campo medido sobre el test manual.*
 
+## T-1.8 — Enfoque 1: TF-IDF + Regresión Logística (resultados reales)
+
+### Configuración utilizada
+
+- Script: `ml/src/tfidf_logistic.py` · uso: `uv run python -m ml.src.tfidf_logistic`
+- Texto: asunto + descripción (misma función `build_texts` que T-1.9).
+- TF-IDF: minúsculas, palabras sueltas y bigramas (`ngram_range=(1, 2)`), `sublinear_tf=True`. Vocabulario aprendido solo con train: 6399 términos.
+- Regresión Logística: una por campo, `class_weight="balanced"`, `max_iter=2000`, `random_state=42`. Mismos ajustes que la configuración base de T-1.9, para que la comparación sea justa.
+- Sin ajuste de hiperparámetros: no se eligió ninguna configuración mirando validation.
+- Predicciones: `ml/data/processed/tfidf_logistic_validation_predictions.csv`.
+
+### Métricas en validation (90 tickets)
+
+| Campo | F1 macro |
+|---|---|
+| product | 0,54 |
+| severity | 0,22 |
+| urgency | 0,30 |
+| frustration | 0,28 |
+| **Media de los cuatro campos** | **0,33** |
+
+- F1 medio por idioma: en 0,37 · es 0,26
+- Respuestas válidas: 100 %
+- Entrenamiento: ~0,5 s · predicción: ~0,0002 s por ticket
+- Reproducible: dos ejecuciones dan los mismos resultados (semilla fija).
+
+### Matrices de confusión (filas = real, columnas = predicho)
+
+**product**
+
+| real \ predicho | Archive | Data Lakes | Documents | Backup | ILM |
+|---|---|---|---|---|---|
+| Archive | 6 | 5 | 1 | 6 | 0 |
+| Data Lakes | 0 | 11 | 2 | 5 | 0 |
+| Documents | 3 | 3 | 7 | 5 | 0 |
+| Backup | 6 | 0 | 3 | 9 | 0 |
+| ILM | 2 | 0 | 1 | 0 | 15 |
+
+**severity**
+
+| real \ predicho | low | medium | high |
+|---|---|---|---|
+| low | 30 | 3 | 12 |
+| medium | 14 | 1 | 21 |
+| high | 9 | 0 | 0 |
+
+**urgency**
+
+| real \ predicho | low | medium | high |
+|---|---|---|---|
+| low | 62 | 1 | 0 |
+| medium | 0 | 0 | 0 |
+| high | 26 | 0 | 1 |
+
+**frustration**
+
+| real \ predicho | low | medium | high |
+|---|---|---|---|
+| low | 52 | 1 | 1 |
+| medium | 18 | 0 | 0 |
+| high | 17 | 0 | 1 |
+
+### Observaciones
+
+- Supera al modelo de referencia (0,24), pero es el enfoque con menor F1 medio de los medidos.
+- **product** es el campo que mejor aprende; ILM se reconoce bien (15/18). Archive, Documents y Backup se confunden entre sí, porque comparten vocabulario (archivos, copias, almacenamiento).
+- **severity, urgency y frustration** dependen del tono y del contexto, no de palabras concretas. El modelo predice casi siempre `low`: no acierta ningún ticket de severidad `high` y solo uno de urgencia `high`.
+- Peor en español (0,26) que en inglés (0,37): hay más tickets en inglés y TF-IDF no relaciona palabras de distintos idiomas.
+- Es el enfoque más rápido con diferencia: entrena en menos de un segundo y predice al instante, sin GPU ni conexión.
+
+### Limitaciones
+
+- TF-IDF solo compara palabras exactas: no reconoce sinónimos ni traducciones ("slow" y "lento" son términos distintos).
+- Pocos datos de entrenamiento (360 tickets) para el tamaño del vocabulario.
+- No se ajustaron hiperparámetros. Un ajuste con validación cruzada interna, como en T-1.9, podría mejorar algo los resultados.
+- Los metadatos de la ejecución (fecha, parámetros, commit) no se guardan junto a las predicciones; queda pendiente para T-1.10, igual para todos los enfoques.
+
 ## T-1.9 — Enfoque 2: embeddings + Regresión Logística (resultados reales)
 
 ### Configuración utilizada

@@ -745,3 +745,29 @@ Frustración:
 - **Validez operativa:** 100% JSON válido final en los 90 tickets, pero con fragilidad de cuota: la corrida directa de 90 falló por TPM 8000; en lotes + backoff fue viable.
 - **Limitaciones:** una ejecución por modelo en validation (sin test manual); temperatura 0.9 implica variabilidad; resultados dependen de límites de cuenta Groq (TPM 8000 observado en esta cuenta) y no prueban otros modelos/proveedores.
 - **Recomendación:** usar Groq `gpt-oss-20b` como mejor candidato por calidad media y velocidad, manteniendo fallback local (Qwen) por disponibilidad/coste/cuota; revisar prompt/datos para mejorar `frustration` antes de cerrar T-1.16 como definitivo.
+
+## T-1.10 — Comparativa de los cuatro enfoques (validation)
+
+Generada con `uv run python -m ml.src.compare`, que evalúa las predicciones ya guardadas de cada enfoque con `evaluate.py` (T-1.7), sin volver a ejecutar los modelos y sin leer el test manual (D-7). Las métricas y los metadatos (fecha, commit y huella sha256 de cada archivo de entrada) se guardan en `ml/results/comparison_validation.json`, que usará el frontend para las gráficas.
+
+| Enfoque | Tipo | F1 product | F1 severity | F1 urgency | F1 frustration | **F1 medio** | F1 en | F1 es | Válidas | s/ticket |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| gpt-oss-20b (Groq) | LLM en la nube | 0,88 | 0,59 | 0,59 | 0,39 | **0,61** | 0,58 | 0,54 | 100 % | 4,2 |
+| qwen2.5:3b | LLM local | 0,84 | 0,40 | 0,52 | 0,53 | **0,57** | 0,54 | 0,46 | 100 % | 28,9 |
+| llama3.2:3b | LLM local | 0,69 | 0,48 | 0,31 | 0,58 | **0,51** | 0,44 | 0,42 | 100 % | 23,9 |
+| Embeddings + Regresión Logística (híbrido) | ML clásico | 0,82 | 0,42 | 0,35 | 0,26 | **0,46** | 0,40 | 0,61 | 100 % | 0,034 |
+| TF-IDF + Regresión Logística | ML clásico | 0,54 | 0,22 | 0,30 | 0,28 | **0,33** | 0,37 | 0,26 | 100 % | 0,0002 |
+| Modelo de referencia | Referencia | 0,07 | 0,22 | 0,41 | 0,25 | **0,24** | 0,29 | 0,17 | 100 % | 0,0000 |
+
+### Notas
+
+- Embeddings: se usa la configuración híbrida, elegida por validación cruzada en T-1.9. Elegir otra después de ver validation sería una selección a posteriori.
+- Segundos por ticket: en los LLM, media de `elapsed_seconds` de cada ejecución (en Groq incluye las esperas por el límite de uso); en el ML clásico, el tiempo de predicción medido en T-1.8 y T-1.9.
+- Los LLM locales se ejecutaron con temperatura 0,9 y Groq con 0, así que la comparación de acierto entre ellos no es del todo justa y los resultados locales pueden variar entre ejecuciones.
+
+### Observaciones
+
+- Los LLM aciertan más en severidad, urgencia y frustración, que dependen del tono y del contexto.
+- El ML clásico es miles de veces más rápido. En producto, los embeddings (0,82) se acercan a los LLM.
+- Groq ofrece el mejor equilibrio: el mayor F1 medio y el LLM más rápido. Qwen es la mejor alternativa local, sin enviar datos fuera.
+- Pendiente: decisión del enfoque por defecto y su medición en el test manual.

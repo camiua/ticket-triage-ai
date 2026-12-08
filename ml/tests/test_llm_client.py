@@ -6,6 +6,8 @@ import pytest
 
 from ml.src.llm_client import (
     DEFAULT_GROQ_MODEL,
+    DEFAULT_GROQ_TEMPERATURE,
+    DEFAULT_OLLAMA_TEMPERATURE,
     GroqClient,
     LLMAuthError,
     LLMConnectionError,
@@ -13,6 +15,7 @@ from ml.src.llm_client import (
     LLMRateLimitError,
     LLMResponseError,
     LLMTimeoutError,
+    OllamaClient,
     available_providers,
     create_client,
 )
@@ -229,3 +232,60 @@ def test_groq_check_model_rejects_unknown_model(monkeypatch) -> None:
     client = GroqClient(api_key="test-key", model="openai/gpt-oss-20b")
     with pytest.raises(LLMModelError, match="no est"):
         client.check_model()
+
+
+def test_default_temperature_constants() -> None:
+    assert DEFAULT_OLLAMA_TEMPERATURE == 0.9
+    assert DEFAULT_GROQ_TEMPERATURE == 0.0
+
+
+def test_ollama_generate_uses_default_temperature(monkeypatch) -> None:
+    captured = {}
+
+    def fake_urlopen(request, timeout=None):
+        captured["body"] = json.loads(request.data.decode("utf-8"))
+        return _FakeResponse({"response": "ok"})
+
+    monkeypatch.setattr("ml.src.llm_client.urllib.request.urlopen", fake_urlopen)
+    client = OllamaClient()
+    assert client.generate("hola") == "ok"
+    assert captured["body"]["options"]["temperature"] == DEFAULT_OLLAMA_TEMPERATURE
+
+
+def test_ollama_generate_accepts_explicit_temperature(monkeypatch) -> None:
+    captured = {}
+
+    def fake_urlopen(request, timeout=None):
+        captured["body"] = json.loads(request.data.decode("utf-8"))
+        return _FakeResponse({"response": "ok"})
+
+    monkeypatch.setattr("ml.src.llm_client.urllib.request.urlopen", fake_urlopen)
+    client = OllamaClient()
+    client.generate("clasifica", temperature=0)
+    assert captured["body"]["options"]["temperature"] == 0
+
+
+def test_groq_generate_uses_zero_temperature_by_default(monkeypatch) -> None:
+    captured = {}
+
+    def fake_urlopen(request, timeout=None):
+        captured["body"] = json.loads(request.data.decode("utf-8"))
+        return _FakeResponse({"choices": [{"message": {"content": "ok"}}]})
+
+    monkeypatch.setattr("ml.src.llm_client.urllib.request.urlopen", fake_urlopen)
+    client = GroqClient(api_key="test-key")
+    client.generate("clasifica")
+    assert captured["body"]["temperature"] == DEFAULT_GROQ_TEMPERATURE
+
+
+def test_groq_generate_accepts_explicit_temperature(monkeypatch) -> None:
+    captured = {}
+
+    def fake_urlopen(request, timeout=None):
+        captured["body"] = json.loads(request.data.decode("utf-8"))
+        return _FakeResponse({"choices": [{"message": {"content": "ok"}}]})
+
+    monkeypatch.setattr("ml.src.llm_client.urllib.request.urlopen", fake_urlopen)
+    client = GroqClient(api_key="test-key")
+    client.generate("genera", temperature=0.9)
+    assert captured["body"]["temperature"] == 0.9

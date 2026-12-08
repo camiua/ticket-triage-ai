@@ -41,9 +41,11 @@ class MockClient:
     def __init__(self, responses: list[str]) -> None:
         self._responses = list(responses)
         self.prompts: list[str] = []
+        self.temperatures: list[float | None] = []
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, *, temperature: float | None = None) -> str:
         self.prompts.append(prompt)
+        self.temperatures.append(temperature)
         return self._responses.pop(0)
 
 
@@ -277,6 +279,28 @@ def test_ollama_client_sends_prompt_and_parses_response(monkeypatch) -> None:
     assert calls[0][1] == 10
 
 
+def test_variation_generation_uses_ollama_default_temperature(monkeypatch) -> None:
+    calls = []
+
+    def fake_urlopen(request, timeout=None):
+        calls.append(json.loads(request.data.decode("utf-8")))
+        return io.BytesIO(json.dumps({"response": json_response()}).encode())
+
+    monkeypatch.setattr("ml.src.llm_client.urllib.request.urlopen", fake_urlopen)
+    client = OllamaClient(
+        base_url="http://localhost:11434", model="qwen2.5:3b", timeout=10
+    )
+    records = generate_seed_variations(
+        client,
+        make_seeds().iloc[0],
+        per_seed=1,
+        split="train",
+        prompt_template=load_prompt_template(),
+    )
+    assert len(records) == 1
+    assert calls[0]["options"]["temperature"] == 0.9
+
+
 def test_ollama_check_model(monkeypatch) -> None:
     tags = {"models": [{"name": "qwen2.5:3b"}]}
     monkeypatch.setattr(
@@ -392,7 +416,7 @@ def test_resume_skips_already_generated_ids(tmp_path) -> None:
 
 def test_connection_errors_are_counted_and_not_silently_dropped() -> None:
     class FailingClient:
-        def generate(self, prompt: str) -> str:
+        def generate(self, prompt: str, *, temperature: float | None = None) -> str:
             raise LLMConnectionError("Ollama caído")
 
     report = VariationReport()

@@ -19,6 +19,8 @@ DEFAULT_MODEL = "qwen2.5:3b"
 DEFAULT_TIMEOUT_SECONDS = 120.0
 DEFAULT_GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
+DEFAULT_OLLAMA_TEMPERATURE = 0.9
+DEFAULT_GROQ_TEMPERATURE = 0.0
 
 
 class LLMError(Exception):
@@ -57,8 +59,12 @@ class LLMRateLimitError(LLMError):
 class LLMClient(Protocol):
     """Contrato mínimo de un cliente de LLM: recibe un prompt y devuelve texto."""
 
-    def generate(self, prompt: str) -> str:
-        """Devuelve la respuesta en bruto del modelo para el prompt indicado."""
+    def generate(self, prompt: str, *, temperature: float | None = None) -> str:
+        """Devuelve la respuesta en bruto del modelo para el prompt indicado.
+
+        `temperature` es opcional: si se omite, cada cliente usa su valor por
+        defecto (Ollama 0.9 para generación, Groq 0 para clasificación).
+        """
         ...
 
 
@@ -155,15 +161,22 @@ class OllamaClient:
                 f"Modelos instalados: {', '.join(sorted(names)) or 'ninguno'}"
             )
 
-    def generate(self, prompt: str) -> str:
-        """Pide una respuesta al modelo configurado con temperatura alta."""
+    def generate(self, prompt: str, *, temperature: float | None = None) -> str:
+        """Pide una respuesta al modelo configurado.
+
+        Por defecto usa temperatura alta (0.9) para generar texto variado. La
+        clasificación pasa `temperature=0` explícitamente para ser determinista.
+        """
+        resolved_temperature = (
+            DEFAULT_OLLAMA_TEMPERATURE if temperature is None else temperature
+        )
         data = self._request_json(
             f"{self.base_url}/api/generate",
             {
                 "model": self.model,
                 "prompt": prompt,
                 "stream": False,
-                "options": {"temperature": 0.9},
+                "options": {"temperature": resolved_temperature},
             },
         )
         text = str(data.get("response", "")).strip()
@@ -332,14 +345,20 @@ class GroqClient:
         if names and self.model not in names:
             raise LLMModelError(f"El modelo '{self.model}' no est? disponible en Groq.")
 
-    def generate(self, prompt: str) -> str:
-        """Pide una clasificacion al modelo configurado en Groq."""
+    def generate(self, prompt: str, *, temperature: float | None = None) -> str:
+        """Pide una clasificacion al modelo configurado en Groq.
+
+        Por defecto usa temperatura 0 (determinista) para clasificar tickets.
+        """
+        resolved_temperature = (
+            DEFAULT_GROQ_TEMPERATURE if temperature is None else temperature
+        )
         data = self._request_json(
             f"{self.base_url}/chat/completions",
             {
                 "model": self.model,
                 "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0,
+                "temperature": resolved_temperature,
             },
         )
         choices = data.get("choices")

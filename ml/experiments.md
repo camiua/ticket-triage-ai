@@ -430,6 +430,9 @@ Frustración:
 - Salida de T-1.15: `ml/data/processed/llm_local_predictions.csv`.
 - Adaptador nuevo: `ml/src/predictions_for_evaluate.py`, que solo renombra `pred_*` a `product`, `severity`, `urgency` y `frustration` para que lo lea `evaluate.py` sin modificarlo.
 - Entrada del evaluador: `ml/data/processed/llm_local_predictions_eval.csv`.
+- Temperatura del cliente en esta ejecución: `0.9` (valor por defecto de `OllamaClient`).
+
+> **Control de temperatura (T-1.15).** Todos los resultados históricos de Qwen registrados en esta sección se obtuvieron con `temperature=0.9`. El cliente ahora permite fijar `temperature` por llamada: la **clasificación de tickets** usa `temperature=0` (determinista) y la **generación de variaciones** conserva `0.9`. Los CSV de Qwen no se sobrescriben: una nueva evaluación de clasificación con `temperature=0` se guardará en un archivo de salida distinto.
 
 ### Respuestas y tiempo real
 
@@ -745,3 +748,96 @@ Frustración:
 - **Validez operativa:** 100% JSON válido final en los 90 tickets, pero con fragilidad de cuota: la corrida directa de 90 falló por TPM 8000; en lotes + backoff fue viable.
 - **Limitaciones:** una ejecución por modelo en validation (sin test manual); temperatura 0.9 implica variabilidad; resultados dependen de límites de cuenta Groq (TPM 8000 observado en esta cuenta) y no prueban otros modelos/proveedores.
 - **Recomendación:** usar Groq `gpt-oss-20b` como mejor candidato por calidad media y velocidad, manteniendo fallback local (Qwen) por disponibilidad/coste/cuota; revisar prompt/datos para mejorar `frustration` antes de cerrar T-1.16 como definitivo.
+
+## T-1.15 — Ajuste de temperatura y evaluación final de Qwen (`temperature=0`)
+
+### Motivación y cambio de código
+
+Ollama clasificaba con `temperature=0.9` (mismo valor que la generación de variaciones), mientras que Groq clasificaba con `0`. Para que la comparativa fuera justa y reproducible se pasó la temperatura como parámetro del cliente:
+
+- `ml/src/llm_client.py`: `generate(prompt, *, temperature=None)` en el `Protocol` y en ambos clientes. Ollama usa `0.9` por defecto (generación), Groq `0` por defecto (clasificación). Las llamadas existentes `generate(prompt)` siguen funcionando.
+- `ml/src/llm_classify.py`: la clasificación de tickets pasa `temperature=0` explícitamente.
+- `ml/src/generate_data.py`: la generación de variaciones conserva `temperature=0.9` (valor por defecto de Ollama); no se tocó.
+- Se añadió un guardado incremental opt-in (`--resume` + `PredictionCheckpoint`) que escribe el CSV de forma atómica tras cada ticket y omite IDs ya guardados, para proteger ejecuciones largas sin duplicar ni reejecutar tickets. No altera predicciones, prompt, etiquetas ni modelo.
+
+### Configuración utilizada
+
+- Fecha: 08/12/2026.
+- Proveedor: Ollama local (`http://localhost:11434`), sin nube.
+- Modelo: `qwen2.5:3b`, verificado con `--check-model`.
+- **Temperatura: `0`** (clasificación).
+- Entrada: `ml/data/processed/validation.csv`, **90 tickets** (los mismos que Qwen 0.9, Llama y Groq).
+- Prompt y etiquetas sin cambios: `ml/prompts/classify_ticket.txt`, `config/labels.json`.
+- `--max-attempts 2`.
+- Salida (nueva, sin sobrescribir históricos): `ml/data/processed/llm_local_qwen2.5-3b_temp0_predictions.csv`.
+- Adaptador para `evaluate.py`: `ml/data/processed/llm_local_qwen2.5-3b_temp0_predictions_eval.csv`.
+
+### Respuestas, errores y tiempo
+
+| Métrica | Resultado |
+|---|---:|
+| Tickets procesados | 90 |
+| Predicciones en el CSV | 90 (IDs únicos, en el orden de `validation.csv`) |
+| Respuestas válidas | 90 (100%) |
+| Respuestas inválidas | 0 |
+| Reintentos | 0 |
+| Errores JSON | 0 |
+| Errores de etiquetas | 0 |
+| Errores LLM | 0 |
+| Tiempo medio por ticket | 24,05 s |
+| Tiempo total (suma por ticket) | 2.164,2 s (~36,1 min) |
+
+### Métricas reales con `evaluate.py` (T-1.7)
+
+| Campo | F1 macro |
+|---|---:|
+| product | 0,859 |
+| severity | 0,380 |
+| urgency | 0,529 |
+| frustration | 0,479 |
+| **Media de los cuatro campos** | **0,562** |
+
+| Idioma | F1 macro medio de los cuatro campos |
+|---|---:|
+| en | 0,584 |
+| es | 0,505 |
+
+Porcentaje de respuestas válidas según `evaluate.py`: **100%**. No hubo predicciones ausentes ni inválidas.
+
+### Comparación Qwen 0.9 · Qwen 0 · Groq 0 (mismos 90 tickets)
+
+| Métrica | Qwen 2.5 3B `temp=0.9` | Qwen 2.5 3B `temp=0` | Groq `gpt-oss-20b` `temp=0` |
+|---|---:|---:|---:|
+| F1 product | 0,84 | 0,859 | **0,88** |
+| F1 severity | 0,40 | 0,380 | **0,59** |
+| F1 urgency | 0,52 | 0,529 | **0,59** |
+| F1 frustration | 0,53 | 0,479 | 0,39 |
+| **F1 macro medio** | 0,57 | 0,562 | **0,61** |
+| F1 medio EN / ES | 0,54 / 0,46 | 0,584 / 0,505 | **0,58 / 0,54** |
+| Respuestas válidas finales | 100% | 100% | 100% |
+| Tiempo medio / ticket | 28,93 s | 24,05 s | **4,22 s** |
+| Tiempo total (90) | 2.605,6 s (43,4 min) | 2.164,2 s (~36,1 min) | **379,7 s** (6,33 min, con 429/backoff) |
+| Dependencia externa | No (Ollama local) | No (Ollama local) | Sí (API Groq + cuota/rate limits) |
+
+### Diferencia Qwen 0 vs Qwen 0.9
+
+- F1 macro medio: **0,562 frente a 0,57 → −0,008** (dentro de la variabilidad de una única ejecución por modelo).
+- Por campo: product +0,019, urgency +0,009; severity −0,020, frustration −0,051.
+- Por idioma: EN +0,044 y ES +0,045 (ligera mejora en ambas).
+- Velocidad: 24,05 s/ticket frente a 28,93 s/ticket (~17% más rápido en esta corrida; el tiempo local varía con la carga de la máquina).
+- La temperatura `0` no degrada el F1 medio de forma significativa y aporta **reproducibilidad** (menos varianza entre ejecuciones).
+
+### Diferencia Qwen 0 vs Groq 0
+
+- F1 macro medio: **0,562 frente a 0,61 → −0,048 a favor de Groq**.
+- Por campo: Groq gana en product (−0,021), severity (−0,210) y urgency (−0,061); Qwen 0 gana en frustration (+0,089).
+- Por idioma: EN prácticamente empatados (0,584 vs 0,58); ES gana Groq (0,505 vs 0,54).
+- Velocidad: **Groq es ~5,7× más rápido** (4,22 s/ticket y 6,33 min total frente a 24,05 s/ticket y ~36,1 min).
+
+### Conclusión T-1.15 (temperature=0)
+
+- Con la misma `temperature=0`, la comparación Qwen vs Groq es justa y reproducible.
+- **Groq `gpt-oss-20b` mantiene mejor F1 macro medio (0,61) y es claramente más rápido**, sobre todo por `severity` y `urgency`; su punto débil sigue siendo `frustration` (0,39).
+- **Qwen 2.5 3B `temperature=0`** ofrece el mejor `frustration` (0,479), ejecución local sin dependencia de cuota y un F1 medio (0,562) muy cercano al de su versión `0.9` (0,57), ahora con resultados más reproducibles.
+- Recomendación sin cambios respecto a T-1.16: Groq como mejor candidato por calidad media y velocidad; Qwen local como fallback por disponibilidad/coste.
+- Limitaciones: una ejecución por configuración en `validation.csv` (sin test manual); la mejora de reproducibilidad es conceptual (temperatura 0) y no se midió varianza entre repeticiones.

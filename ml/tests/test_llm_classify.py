@@ -33,9 +33,11 @@ class MockClient:
     def __init__(self, responses: list[object]) -> None:
         self._responses = list(responses)
         self.prompts: list[str] = []
+        self.temperatures: list[float | None] = []
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, *, temperature: float | None = None) -> str:
         self.prompts.append(prompt)
+        self.temperatures.append(temperature)
         response = self._responses.pop(0)
         if isinstance(response, Exception):
             raise response
@@ -206,6 +208,12 @@ def test_classify_ticket_valid(labels) -> None:
     assert prediction.errors == []
     assert prediction.elapsed_seconds >= 0
     assert prediction.model == "mock-model"
+
+
+def test_classify_ticket_requests_temperature_zero(labels) -> None:
+    client = MockClient([classification_response()])
+    classify_ticket(client, load_prompt_template(), make_tickets().iloc[0], labels)
+    assert client.temperatures == [0]
 
 
 def test_classify_ticket_retries_after_invalid_json(labels) -> None:

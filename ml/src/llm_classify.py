@@ -20,6 +20,7 @@ import os
 import re
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -298,7 +299,7 @@ def classify_ticket(
         attempts_used += 1
         while True:
             try:
-                raw_response = client.generate(prompt)
+                raw_response = client.generate(prompt, temperature=0)
                 break
             except LLMRateLimitError as exc:
                 errors.append(AttemptError("llm_rate_limit", str(exc)))
@@ -397,12 +398,20 @@ def run_classification(
     *,
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     limit: int | None = None,
+    skip_ids: set[str] | None = None,
+    on_prediction: Callable[[Prediction], None] | None = None,
 ) -> tuple[list[Prediction], ClassificationReport]:
-    """Clasifica los tickets en orden y guarda cada respuesta, válida o no."""
+    """Clasifica los tickets en orden y guarda cada respuesta, válida o no.
+
+    `skip_ids` omite tickets ya procesados (reanudación) y `on_prediction` se
+    llama tras cada ticket para persistir el avance de forma incremental.
+    """
     if limit is not None and limit < 0:
         raise ValueError("limit no puede ser negativo")
 
     selected = tickets if limit is None else tickets.head(limit)
+    if skip_ids:
+        selected = selected[~selected["id"].astype(str).isin(skip_ids)]
     predictions: list[Prediction] = []
     report = ClassificationReport(total=len(selected))
     started = time.perf_counter()
@@ -417,6 +426,8 @@ def run_classification(
         )
         predictions.append(prediction)
         _update_report(report, prediction)
+        if on_prediction is not None:
+            on_prediction(prediction)
         status = "OK" if prediction.valid else "INVÁLIDA"
         print(
             f"[{position}/{report.total}] {prediction.ticket_id}: {status} "
@@ -459,6 +470,78 @@ def write_predictions(predictions: list[Prediction], path: Path) -> None:
     dataframe.to_csv(path, index=False, encoding="utf-8")
 
 
+class PredictionCheckpoint:
+    """Persiste cada predicción en el CSV y permite reanudar sin duplicar.
+
+    Reescribe el archivo de forma atómica tras cada ticket, de modo que una
+    ejecución interrumpida conserva todo lo ya clasificado.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.records: list[dict[str, object]] = []
+        self.done_ids: set[str] = set()
+
+    def resume(self) -> None:
+        """Carga las predicciones ya guardadas para no repetir esos tickets."""
+        if not self.path.exists():
+            return
+        for record in read_csv(self.path).to_dict("records"):
+            ticket_id = str(record["id"])
+            if ticket_id in self.done_ids:
+                continue
+            self.records.append(record)
+            self.done_ids.add(ticket_id)
+
+    def add(self, prediction: Prediction) -> None:
+        """Añade una predicción nueva y reescribe el CSV al instante."""
+        if prediction.ticket_id in self.done_ids:
+            return
+        self.records.append(predictions_to_records([prediction])[0])
+        self.done_ids.add(prediction.ticket_id)
+        self._dump()
+
+    def write_ordered(self, ticket_ids: list[str]) -> None:
+        """Escribe el CSV en el orden de entrada, sin duplicados ni huecos."""
+        by_id = {str(record["id"]): record for record in self.records}
+        self.records = [
+            by_id[ticket_id] for ticket_id in ticket_ids if ticket_id in by_id
+        ]
+        self._dump()
+
+    def _dump(self) -> None:
+        dataframe = pd.DataFrame(self.records).reindex(columns=PREDICTION_COLUMNS)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.path.with_name(self.path.name + ".tmp")
+        dataframe.to_csv(temporary, index=False, encoding="utf-8")
+        os.replace(temporary, self.path)
+
+
+def report_from_records(
+    records: list[dict[str, object]], elapsed_seconds: float = 0.0
+) -> ClassificationReport:
+    """Reconstruye el resumen de una ejecución a partir de las filas del CSV."""
+    report = ClassificationReport(total=len(records), elapsed_seconds=elapsed_seconds)
+    for record in records:
+        if str(record.get("valid", "")).strip().lower() == "true":
+            report.valid += 1
+        else:
+            report.invalid += 1
+        try:
+            attempts = int(float(record.get("attempts", 1)))
+        except (TypeError, ValueError):
+            attempts = 1
+        report.retries += max(0, attempts - 1)
+        for part in str(record.get("errors", "") or "").split("; "):
+            if part.startswith("json:"):
+                report.json_errors += 1
+            elif part.startswith("labels:"):
+                report.label_errors += 1
+            elif part.startswith(("llm:", "llm_rate_limit:")):
+                report.llm_errors += 1
+    return report
+
+
 def main(argv: list[str] | None = None) -> int:
     """Punto de entrada de línea de comandos."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -469,6 +552,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-attempts", type=int, default=DEFAULT_MAX_ATTEMPTS)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--check-model", action="store_true")
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Reanuda desde el CSV de salida y guarda el avance tras cada ticket.",
+    )
     args = parser.parse_args(argv)
 
     provider = args.provider or os.getenv("LLM_PROVIDER") or DEFAULT_PROVIDER
@@ -490,6 +578,16 @@ def main(argv: list[str] | None = None) -> int:
         if check_model is not None:
             check_model()
 
+        checkpoint = PredictionCheckpoint(args.output) if args.resume else None
+        skip_ids: set[str] | None = None
+        if checkpoint is not None:
+            checkpoint.resume()
+            skip_ids = set(checkpoint.done_ids)
+            if skip_ids:
+                print(
+                    f"Reanudando: {len(skip_ids)} tickets ya clasificados, se omiten."
+                )
+
         predictions, report = run_classification(
             client,
             tickets,
@@ -497,13 +595,19 @@ def main(argv: list[str] | None = None) -> int:
             labels,
             max_attempts=args.max_attempts,
             limit=args.limit,
+            skip_ids=skip_ids,
+            on_prediction=checkpoint.add if checkpoint is not None else None,
         )
-        write_predictions(predictions, args.output)
+        if checkpoint is not None:
+            checkpoint.write_ordered([str(ticket_id) for ticket_id in tickets["id"]])
+            report = report_from_records(checkpoint.records, report.elapsed_seconds)
+        else:
+            write_predictions(predictions, args.output)
     except (ClassificationError, LLMError, ValueError) as exc:
         print(f"Error en la clasificación: {exc}", file=sys.stderr)
         return 1
 
-    print(f"Predicciones en {args.output}: {len(predictions)}")
+    print(f"Predicciones en {args.output}: {report.total}")
     print(
         f"Válidas: {report.valid} · inválidas: {report.invalid} · "
         f"tasa de validez: {report.valid_rate:.1%}"

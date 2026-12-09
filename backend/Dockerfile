@@ -14,6 +14,12 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY backend ./backend
+# T-1.11: Groq y TF-IDF reutilizan los clientes de ml/src, el prompt y train.csv.
+COPY config ./config
+COPY ml/__init__.py ./ml/__init__.py
+COPY ml/src ./ml/src
+COPY ml/prompts ./ml/prompts
+COPY ml/data/processed/train.csv ./ml/data/processed/train.csv
 RUN uv sync --frozen --no-dev
 
 EXPOSE 8000

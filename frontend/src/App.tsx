@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { classifyTicket } from './api/client'
-import { MODELS } from './api/models'
+import { modelLabel } from './api/models'
 import { PRODUCTS, productCode } from './api/products'
 import type { Review, Routing } from './api/review'
-import type { ClassifyRequest, ClassifyResponse } from './api/types'
+import type { Classification, ClassifyRequest } from './api/types'
 import { LevelMeter } from './components/LevelMeter'
 import { RoutingPass } from './components/RoutingPass'
 import { TicketForm } from './components/TicketForm'
@@ -13,7 +13,7 @@ import './App.css'
 type Classified = {
   id: number
   request: ClassifyRequest
-  result: ClassifyResponse
+  result: Classification
   review: Review
 }
 
@@ -21,10 +21,6 @@ const REVIEW_TEXT: Record<Review['status'], string> = {
   pending: 'To review',
   confirmed: 'Confirmed',
   corrected: 'Corrected',
-}
-
-function modelLabel(id: string) {
-  return MODELS.find((option) => option.id === id)?.label ?? id
 }
 
 function App() {
@@ -114,7 +110,7 @@ function App() {
                       </span>
                       <span className="mini-line">
                         <span>
-                          {modelLabel(item.result.model)}
+                          {modelLabel(item.result.classifier)}
                           <span
                             className={`review-tag review-${item.review.status}`}
                           >

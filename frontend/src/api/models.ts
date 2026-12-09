@@ -1,18 +1,19 @@
-import type { ModelId } from './types'
+import type { ClassifierId } from './types'
 
-type ModelOption = {
-  id: ModelId
+type ClassifierOption = {
+  id: ClassifierId
+  /** Nombre completo, para la tarjeta de resultado. */
   label: string
-  /** Nombre corto para el selector. */
+  /** Nombre corto, para el selector. */
   short: string
   /** Dónde se ejecuta: explica por qué tarda más o menos. */
   where: string
-  /** Tiempo medio por ticket medido en la comparativa (T-1.10). */
+  /** Tiempo orientativo por ticket, medido en la comparativa (T-1.10). */
   speed: string
 }
 
-// Opciones del selector. El primero es el modelo por defecto (D-20).
-export const MODELS: ModelOption[] = [
+// Los clasificadores de la API (T-1.11). El primero es el de por defecto (D-20).
+export const MODELS: ClassifierOption[] = [
   {
     id: 'groq',
     label: 'gpt-oss-20b',
@@ -24,22 +25,8 @@ export const MODELS: ModelOption[] = [
     id: 'qwen',
     label: 'qwen2.5:3b',
     short: 'Qwen',
-    where: 'local',
-    speed: '~24 s',
-  },
-  {
-    id: 'llama',
-    label: 'llama3.2:3b',
-    short: 'Llama',
-    where: 'local',
-    speed: '~24 s',
-  },
-  {
-    id: 'embeddings',
-    label: 'Embeddings + logistic regression',
-    short: 'Embeddings',
-    where: 'classic ML',
-    speed: 'instant',
+    where: 'local only',
+    speed: '~15-25 s',
   },
   {
     id: 'tfidf',
@@ -50,4 +37,8 @@ export const MODELS: ModelOption[] = [
   },
 ]
 
-export const DEFAULT_MODEL: ModelId = MODELS[0].id
+export const DEFAULT_MODEL: ClassifierId = MODELS[0].id
+
+export function modelLabel(id: string): string {
+  return MODELS.find((option) => option.id === id)?.label ?? id
+}

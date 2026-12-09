@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { EXAMPLES } from '../api/examples'
-import { DEFAULT_MODEL, MODELS } from '../api/models'
-import type { ClassifyRequest, ModelId } from '../api/types'
+import { DEFAULT_MODEL, MODELS, modelLabel } from '../api/models'
+import type { ClassifierId, ClassifyRequest } from '../api/types'
 
 // Longitudes del Contrato A: las mismas que comprueba la API.
 const SUBJECT = { min: 5, max: 120 }
@@ -39,7 +39,7 @@ function useElapsedSeconds(running: boolean) {
 export function TicketForm({ onSubmit, loading }: Props) {
   const [subject, setSubject] = useState('')
   const [description, setDescription] = useState('')
-  const [model, setModel] = useState<ModelId>(DEFAULT_MODEL)
+  const [model, setModel] = useState<ClassifierId>(DEFAULT_MODEL)
   const elapsed = useElapsedSeconds(loading)
 
   const subjectLength = subject.trim().length
@@ -49,7 +49,7 @@ export function TicketForm({ onSubmit, loading }: Props) {
     subjectLength <= SUBJECT.max &&
     descriptionLength >= DESCRIPTION.min &&
     descriptionLength <= DESCRIPTION.max
-  const modelLabel = MODELS.find((option) => option.id === model)?.label
+  const selectedLabel = modelLabel(model)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault() // evita que el navegador recargue la página
@@ -57,7 +57,7 @@ export function TicketForm({ onSubmit, loading }: Props) {
     onSubmit({
       subject: subject.trim(),
       description: description.trim(),
-      model,
+      classifier: model,
     })
   }
 
@@ -149,7 +149,7 @@ export function TicketForm({ onSubmit, loading }: Props) {
 
       {loading && (
         <p className="progress" role="status">
-          Classifying with {modelLabel}… {elapsed} s
+          Classifying with {selectedLabel}… {elapsed} s
         </p>
       )}
     </form>

@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { MODELS } from '../api/models'
+import { modelLabel } from '../api/models'
 import { PRODUCTS, productCode } from '../api/products'
 import { LEVELS, type Review, type Routing } from '../api/review'
-import type { ClassifyRequest, ClassifyResponse, Level } from '../api/types'
+import type { Classification, ClassifyRequest, Level } from '../api/types'
 import { LevelMeter } from './LevelMeter'
 
 type Props = {
   request: ClassifyRequest
-  result: ClassifyResponse
+  result: Classification
   review: Review
   onConfirm: () => void
   onCorrect: (values: Routing) => void
@@ -39,7 +39,7 @@ export function RoutingPass({
   const final = review.status === 'corrected' ? review.values : suggested
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<Routing>(final)
-  const model = MODELS.find((option) => option.id === result.model)
+  const model = modelLabel(result.classifier)
   const code = productCode(final.product)
 
   function startEditing() {
@@ -101,8 +101,8 @@ export function RoutingPass({
 
         <p className="pass-meta">
           {review.status === 'corrected'
-            ? `Corrected by the agent. ${model?.label ?? result.model} suggested ${result.product}, ${result.severity} severity.`
-            : `Via ${model?.label ?? result.model} in ${result.seconds.toFixed(1)} s`}
+            ? `Corrected by the agent. ${model} suggested ${result.product}, ${result.severity} severity.`
+            : `Via ${model} in ${result.seconds < 0.1 ? 'under 0.1' : result.seconds.toFixed(1)} s`}
         </p>
       </div>
 

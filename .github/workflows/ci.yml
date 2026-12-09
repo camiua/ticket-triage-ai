@@ -41,7 +41,7 @@ jobs:
         run: uv run --frozen python -m ml.src.validate ml/data/seed/*.csv ml/data/manual_test/*.csv ml/data/processed/*.csv
         
   frontend:
-    name: Frontend (ESLint + Build)
+    name: Frontend (ESLint + Vitest + Build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -62,6 +62,9 @@ jobs:
 
       - name: ESLint
         run: npm run lint
+
+      - name: Vitest
+        run: npm test
 
       - name: Build
         run: npm run build

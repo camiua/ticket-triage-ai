@@ -1,0 +1,127 @@
+{
+  "generated_at": "2026-12-08T17:11:24+00:00",
+  "git_commit": "52323dbc4621f2a1d2089530086b9dfff8c26bce",
+  "dataset": "validation",
+  "tickets": 90,
+  "inputs": {
+    "ml/data/processed/validation.csv": "ea45abf9f0613013fab2a40f70183670ea7aefca212dff08f0fbaa7391e072c8",
+    "ml/data/processed/tfidf_logistic_validation_predictions.csv": "59fae7e73dd430ef6a72bf205f2a5606a22909487a5284a52a143633090b206f",
+    "ml/data/processed/embeddings_logistic_hybrid_validation_predictions.csv": "3d92f7cff69b033c9a59312d036a845f2508aa9a80f88d9c769be984e40f4aa9",
+    "ml/data/processed/llm_local_qwen2.5-3b_temp0_predictions_eval.csv": "3d0f7bd4a0f8a00d7950c12c3d7d16e708301432ae7fde76beb73d322bd7d479",
+    "ml/data/processed/llm_local_llama3.2-3b_predictions_eval.csv": "12c43281a37a464ccbd66dd5f99a450f8e1965825090bc77ab2c8af48e15c824",
+    "ml/data/processed/llm_cloud_gpt-oss-20b_predictions_complete_eval.csv": "c883c2e699ea559319e480d2f34709d295eb7c1c9dcebde063c52f07f0a441fe",
+    "ml/data/processed/llm_local_qwen2.5-3b_temp0_predictions.csv": "e3ef25bf364d3121d39a547c004c824825070bf535e7460ab6beaea7ddb5f659",
+    "ml/data/processed/llm_local_llama3.2-3b_predictions.csv": "281f98cfb2a3f0b678b4c7baebdc05ff6845263e49b600d3a9eb397ad0140da0",
+    "ml/data/processed/llm_cloud_gpt-oss-20b_predictions_complete.csv": "7efd2b3780104d81664483c6ed25d3a94e8ce9d4ede03bc25ef00884ec4f3060"
+  },
+  "results": [
+    {
+      "name": "gpt-oss-20b (Groq)",
+      "kind": "LLM en la nube",
+      "f1": {
+        "product": 0.8783,
+        "severity": 0.5901,
+        "urgency": 0.5914,
+        "frustration": 0.3925
+      },
+      "f1_mean": 0.6131,
+      "f1_by_language": {
+        "en": 0.5751,
+        "es": 0.5423
+      },
+      "valid_percent": 100.0,
+      "seconds_per_ticket": 4.219011111111111,
+      "missing_predictions": 0
+    },
+    {
+      "name": "qwen2.5:3b",
+      "kind": "LLM local",
+      "f1": {
+        "product": 0.8592,
+        "severity": 0.3799,
+        "urgency": 0.5289,
+        "frustration": 0.4786
+      },
+      "f1_mean": 0.5616,
+      "f1_by_language": {
+        "en": 0.5842,
+        "es": 0.5048
+      },
+      "valid_percent": 100.0,
+      "seconds_per_ticket": 24.04714444444445,
+      "missing_predictions": 0
+    },
+    {
+      "name": "llama3.2:3b",
+      "kind": "LLM local",
+      "f1": {
+        "product": 0.6943,
+        "severity": 0.4752,
+        "urgency": 0.3075,
+        "frustration": 0.5777
+      },
+      "f1_mean": 0.5137,
+      "f1_by_language": {
+        "en": 0.444,
+        "es": 0.4158
+      },
+      "valid_percent": 100.0,
+      "seconds_per_ticket": 23.85928888888889,
+      "missing_predictions": 0
+    },
+    {
+      "name": "Embeddings + Regresión Logística (híbrido)",
+      "kind": "ML clásico",
+      "f1": {
+        "product": 0.8192,
+        "severity": 0.4234,
+        "urgency": 0.3548,
+        "frustration": 0.2552
+      },
+      "f1_mean": 0.4631,
+      "f1_by_language": {
+        "en": 0.3954,
+        "es": 0.6103
+      },
+      "valid_percent": 100.0,
+      "seconds_per_ticket": 0.034,
+      "missing_predictions": 0
+    },
+    {
+      "name": "TF-IDF + Regresión Logística",
+      "kind": "ML clásico",
+      "f1": {
+        "product": 0.5405,
+        "severity": 0.2207,
+        "urgency": 0.2975,
+        "frustration": 0.2792
+      },
+      "f1_mean": 0.3345,
+      "f1_by_language": {
+        "en": 0.3663,
+        "es": 0.2551
+      },
+      "valid_percent": 100.0,
+      "seconds_per_ticket": 0.0002,
+      "missing_predictions": 0
+    },
+    {
+      "name": "Modelo de referencia",
+      "kind": "Referencia",
+      "f1": {
+        "product": 0.0667,
+        "severity": 0.2222,
+        "urgency": 0.4118,
+        "frustration": 0.25
+      },
+      "f1_mean": 0.2377,
+      "f1_by_language": {
+        "en": 0.2874,
+        "es": 0.1667
+      },
+      "valid_percent": 100.0,
+      "seconds_per_ticket": 0.0,
+      "missing_predictions": 0
+    }
+  ]
+}

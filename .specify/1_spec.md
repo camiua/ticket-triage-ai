@@ -4,7 +4,7 @@
 
 Fuente de verdad del diseño. Si algo de aquí cambia, se actualiza este archivo antes de tocar código. El progreso vive en GitHub Issues y en el tablero, no aquí.
 
-> **Estado:** v2.1 · aprobada con pendientes (26/11/2026). Incorpora lo acordado en la reunión con Syntax del 25/11 y la decisión sobre los idiomas (D-18, D-19). Las decisiones pendientes (§1.9) se completan sin cambiar lo ya aprobado.
+> **Estado:** v2.2 · aprobada con pendientes (08/12/2026). Incorpora lo acordado en la reunión con Syntax del 25/11, la decisión sobre los idiomas (D-18, D-19) y la elección del enfoque por defecto tras la comparativa (D-20). Las decisiones pendientes (§1.9) se completan sin cambiar lo ya aprobado.
 
 ---
 
@@ -39,7 +39,7 @@ Por indicación de Syntax (reunión del 25/11), el proyecto **compara varios mod
 
 | Nivel | Qué añade | Gate | Tag | Milestone |
 |---|---|---|---|---|
-| 🟢 **1 · Base** | Dataset de tickets etiquetado con producto, severidad, urgencia y frustración · **comparativa de cuatro enfoques** (dos modelos de ML entrenados, un LLM local y un LLM en la nube) sobre el test manual · elección del mejor enfoque · interfaz mínima para escribir un ticket y ver la predicción | Desde el frontend se escribe un ticket y la API devuelve los cuatro campos con el enfoque elegido · tabla comparativa registrada · primera versión desplegada | `v1-base` | Se fija en `3_tasks.md` |
+| 🟢 **1 · Base** | Dataset de tickets etiquetado con producto, severidad, urgencia y frustración · **comparativa de cuatro enfoques** (dos modelos de ML entrenados, un LLM local y un LLM en la nube) sobre validation · elección del mejor enfoque y su medición en el test manual · interfaz mínima para escribir un ticket y ver la predicción | Desde el frontend se escribe un ticket y la API devuelve los cuatro campos con el enfoque elegido · tabla comparativa registrada · primera versión desplegada | `v1-base` | Se fija en `3_tasks.md` |
 | 🟡 **2 · Ampliación** | Enrutado al equipo mediante una tabla configurable · detección de duplicados e incidencias ya conocidas · panel con la calidad del modelo por campo y por valor | La API devuelve el equipo y los tickets similares · el panel muestra precision, recall y F1 de cada campo | `v2-ampliacion` | Se fija en `3_tasks.md` |
 | 🟠 **3 · Avanzado** | Respuesta sugerida con un LLM · cuadro de mando con estadísticas (volumen por producto, severidad, urgencia y frustración) · indicador de confianza que señala los casos dudosos para revisión prioritaria | La API devuelve un borrador de respuesta y la confianza · los casos por debajo del umbral se marcan "revisar con prioridad" · el cuadro de mando muestra las estadísticas | `v3-avanzado` | Se fija en `3_tasks.md` |
 
@@ -56,7 +56,7 @@ Por indicación de Syntax (reunión del 25/11), el proyecto **compara varios mod
 | D-5 | **Despliegue público** de la aplicación | Permite enseñar la demo con una URL en la exposición y en el portfolio |
 | D-6 | **Datos sintéticos**: tickets semilla escritos a mano y ampliados con un LLM | El briefing indica que no se usan tickets reales; protege la privacidad de los clientes |
 | D-7 | **Conjunto de test escrito a mano**, sin pasar por el LLM, y nunca usado para entrenar ni para ajustar prompts | Los tickets generados por un LLM son demasiado "limpios"; medir sobre ellos daría métricas infladas y poco creíbles |
-| D-8 | **Comparativa de cuatro enfoques** sobre el mismo test manual: (1) TF-IDF + Regresión Logística, (2) embeddings + Regresión Logística, (3) LLM local con Ollama y (4) LLM en la nube con API gratuita. Se elige el enfoque con mejor F1 macro medio de los cuatro campos; a igualdad, el más rápido. *Revisada el 26/11: antes, dos modelos de scikit-learn* | Syntax pide evaluar modelos locales y en la nube y escoger uno comparando resultados (25/11); el briefing pide entrenar un modelo y medirlo con F1; (1) es el modelo de referencia, sencillo y explicable; (2) capta el significado del texto y funciona sin GPU |
+| D-8 | **Comparativa de cuatro enfoques** sobre el mismo conjunto de **validation**: (1) TF-IDF + Regresión Logística, (2) embeddings + Regresión Logística, (3) LLM local con Ollama y (4) LLM en la nube con API gratuita. Se elige el enfoque con mejor F1 macro medio de los cuatro campos; a igualdad, el más rápido. El **test manual** se usa una sola vez, después de elegir, para medir el elegido y la alternativa local. *Revisada el 26/11: antes, dos modelos de scikit-learn. Revisada el 08/12: la comparativa se hace en validation; elegir con el test manual lo usaría para decidir (D-7)* | Syntax pide evaluar modelos locales y en la nube y escoger uno comparando resultados (25/11); el briefing pide entrenar un modelo y medirlo con F1; (1) es el modelo de referencia, sencillo y explicable; (2) capta el significado del texto y funciona sin GPU |
 | D-9 | Duplicados con **embeddings** (`sentence-transformers`) de un modelo **multilingüe** y similitud coseno | Sugerido en el briefing; compara tickets por significado, no solo por palabras; el modelo multilingüe relaciona tickets en inglés y en español (D-18) |
 | D-10 | En los modelos de ML, la confianza es la **probabilidad del modelo** para el valor predicho; por debajo de un umbral, el ticket se marca para revisión prioritaria. Si el enfoque elegido es un LLM, se decide cómo medir la confianza (P-12) | Reutiliza el modelo existente sin añadir complejidad; el umbral se ajusta con datos (Contrato D) |
 | D-11 | El LLM **redacta** la respuesta sugerida y **genera** variaciones de tickets; además se evalúa como **clasificador candidato** dentro de la comparativa (D-8). *Revisada el 26/11: antes, el LLM no clasificaba* | Syntax quiere comparar modelos locales y en la nube (25/11); medir los cuatro enfoques con el mismo test permite decidir con datos |
@@ -68,6 +68,7 @@ Por indicación de Syntax (reunión del 25/11), el proyecto **compara varios mod
 | D-17 | **Revisión humana siempre**: la herramienta propone y una persona decide; ningún ticket se cierra ni se responde de forma automática | Así trabaja Syntax (25/11); evita que un error del modelo llegue al cliente |
 | D-18 | TriageAI trabaja con tickets en **inglés y en español**, con más peso del inglés en el dataset (Contrato A) | Los tickets de Syntax llegan en inglés (25/11); su sistema actual también admite consultas en español, y cubrir los dos idiomas hace la herramienta más útil |
 | D-19 | La **interfaz** y los **valores de las etiquetas** (`low` · `medium` · `high`) están en **inglés**. La documentación, los commits, las issues y la presentación siguen en español | Coherente con los tickets y las respuestas sugeridas, que están mayoritariamente en inglés; más cercana al trabajo diario de Syntax |
+| D-20 | **Enfoque por defecto: LLM en la nube, Groq `openai/gpt-oss-20b`**. Alternativa local: `qwen2.5:3b` con Ollama. Los demás enfoques se pueden elegir en la aplicación para comparar | Mayor F1 macro medio en validation (0,61, frente a 0,56 de qwen) y el LLM más rápido (4,2 s/ticket frente a 24); en el test manual, 0,75 frente a 0,49. En la versión desplegada no hay Ollama. Qwen se mantiene para cuando los tickets no puedan salir de la empresa. Comparativa completa en `ml/experiments.md` (T-1.10) |
 
 ---
 
@@ -183,8 +184,8 @@ Base: `/api`. Formato: JSON.
 
 | Qué se evalúa | Cómo | Objetivo orientativo |
 |---|---|---|
-| Comparativa de los cuatro enfoques (D-8) | F1 macro de cada campo y F1 macro medio, sobre el **test manual**, registrados en una tabla de experimentos | Se fija al medir el primer modelo, antes del gate del nivel 1. Cada enfoque debe superar claramente al **modelo de referencia** |
-| Rendimiento por idioma | F1 macro medio de cada enfoque por idioma (inglés y español) sobre el test manual | Medir y registrar |
+| Comparativa de los cuatro enfoques (D-8) | F1 macro de cada campo y F1 macro medio sobre **validation**, registrados en una tabla de experimentos. El enfoque elegido y la alternativa local se miden después sobre el **test manual** | Cada enfoque debe superar claramente al **modelo de referencia**. Enfoque por defecto (D-20): **F1 macro medio ≥ 0,70 en el test manual** (fijado el 08/12 con la primera medición: 0,75) |
+| Rendimiento por idioma | F1 macro medio de cada enfoque por idioma (inglés y español) en validation, y del elegido y la alternativa local en el test manual | Medir y registrar |
 | Velocidad | Segundos por ticket de cada enfoque, en los portátiles del equipo | Medir y registrar |
 | Coste y límites | Coste por ticket y límites de uso de cada enfoque (cero en local; límites del plan gratuito en la nube) | Medir y registrar |
 | Validez de las respuestas del LLM | % de respuestas con formato JSON correcto y valores permitidos | Medir y registrar |
@@ -279,7 +280,6 @@ Las ideas nuevas se registran como `E-n` y su issue con la etiqueta `extras`.
 | P-8 | Horas disponibles en los fines de semana (28–29/11 y 5–6/12) y en el festivo del 8/12 | Equipo, viernes 27/11 |
 | P-11 | Confirmar que todos los portátiles del equipo tienen la misma configuración | Equipo |
 | P-12 | Cómo medir la confianza si el enfoque elegido es un LLM | Tras la comparativa (D-8) |
-| P-13 | Qué LLM local y qué proveedor y modelo en la nube se comparan | Antes de la comparativa, con pruebas rápidas |
 | P-14 | Fecha de la próxima reunión con Syntax, en la que se presenta un primer ejemplo con varios modelos | Correo a Syntax |
 
 ### Decisiones resueltas
@@ -293,3 +293,4 @@ Las ideas nuevas se registran como `E-n` y su issue con la etiqueta `extras`.
 | P-7 | Rúbrica de evaluación | No existe rúbrica de evaluación. La cobertura (§1.6) se basa en los requisitos del briefing | 23/11 |
 | P-9 | Protección de ramas | Regla del equipo (`2_plan.md` §2.7): GitHub no aplica reglas de protección en repositorios privados con cuenta gratuita | 24/11 |
 | P-10 | Persistencia de los tickets clasificados | SQLite con SQLAlchemy (D-13) y estadísticas en SQL (D-14) | 23/11 |
+| P-13 | Qué LLM local y qué proveedor y modelo en la nube se comparan | En local, `qwen2.5:3b` y `llama3.2:3b` con Ollama (gemma y mistral no terminaron por lentitud); en la nube, Groq con `openai/gpt-oss-20b`. Elegidos D-20 | 08/12 |

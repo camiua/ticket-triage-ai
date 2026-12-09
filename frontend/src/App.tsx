@@ -73,7 +73,7 @@ function App() {
         <a className="nav-item active" href="#" aria-current="page">
           Classify
         </a>
-        <p className="sidebar-foot">Prototype for Syntax CxLink support</p>
+        <p className="sidebar-foot">AI-assisted ticket triage</p>
       </nav>
 
       <section

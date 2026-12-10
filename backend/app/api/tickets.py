@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 
 from ..schemas.ticket import TicketClassification, TicketClassifyRequest
 from ..services import classifier as classifier_service
+from ..services import routing
 from ..services.errors import ClassifierExecutionError, ClassifierUnavailableError
 
 router = APIRouter(prefix="/api/tickets", tags=["tickets"])
@@ -18,7 +19,7 @@ _INTERNAL_ERROR = "Error interno del servidor."
 
 @router.post("/classify", response_model=TicketClassification)
 def classify_ticket(payload: TicketClassifyRequest) -> TicketClassification:
-    """Clasifica un ticket con el clasificador seleccionado (Contrato C)."""
+    """Clasifica un ticket y le asigna su equipo (Contrato C y Contrato D)."""
 
     name = payload.classifier.value
 
@@ -38,4 +39,9 @@ def classify_ticket(payload: TicketClassifyRequest) -> TicketClassification:
     except Exception as exc:
         raise HTTPException(status_code=500, detail=_INTERNAL_ERROR) from exc
 
-    return TicketClassification(**result)
+    try:
+        team = routing.team_for(result["product"])
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=_INTERNAL_ERROR) from exc
+
+    return TicketClassification(**result, team=team)

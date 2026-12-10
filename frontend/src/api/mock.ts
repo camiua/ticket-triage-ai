@@ -28,5 +28,5 @@ export async function classifyTicketMock(
           : 'Backup'
   const [severity, urgency, frustration] =
     EXAMPLES[request.classifier ?? DEFAULT_MODEL]
-  return { product, severity, urgency, frustration }
+  return { product, severity, urgency, frustration, team: 'Support' }
 }

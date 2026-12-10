@@ -102,7 +102,7 @@ export function RoutingPass({
         <p className="pass-meta">
           {review.status === 'corrected'
             ? `Corrected by the agent. ${model} suggested ${result.product}, ${result.severity} severity.`
-            : `Via ${model} in ${result.seconds < 0.1 ? 'under 0.1' : result.seconds.toFixed(1)} s`}
+            : `Via ${model} in ${result.seconds < 0.1 ? 'under 0.1' : result.seconds.toFixed(1)} s · Team: ${result.team}`}
         </p>
       </div>
 

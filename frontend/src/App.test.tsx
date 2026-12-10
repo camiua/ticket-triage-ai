@@ -18,6 +18,7 @@ const BACKUP = {
   severity: 'high',
   urgency: 'high',
   frustration: 'medium',
+  team: 'Support',
 }
 
 describe('Ticket form', () => {
@@ -69,6 +70,7 @@ describe('Classification', () => {
     })
     expect(within(pass).getByText('Backup')).toBeInTheDocument()
     expect(within(pass).getByText('BKP')).toBeInTheDocument()
+    expect(within(pass).getByText(/Team: Support/)).toBeInTheDocument()
     expect(
       within(pass).getByText('Waiting for agent review'),
     ).toBeInTheDocument()

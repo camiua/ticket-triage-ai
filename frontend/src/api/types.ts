@@ -13,12 +13,13 @@ export type ClassifyRequest = {
 
 export type Level = 'low' | 'medium' | 'high'
 
-/** Lo que devuelve la API en el nivel 1: los cuatro campos. */
+/** Lo que devuelve la API: los cuatro campos y el equipo (T-2.2). */
 export type ClassifyResponse = {
   product: string
   severity: Level
   urgency: Level
   frustration: Level
+  team: string
 }
 
 /**

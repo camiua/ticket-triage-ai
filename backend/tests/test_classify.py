@@ -112,7 +112,7 @@ def test_groq_is_the_default_classifier(monkeypatch: pytest.MonkeyPatch) -> None
 
     assert response.status_code == 200
     assert built == ["groq"]
-    assert set(response.json()) == _FIELDS
+    assert set(response.json()) == _FIELDS | {"team"}
 
 
 def test_groq_can_be_selected_explicitly(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -187,7 +187,7 @@ def test_all_classifiers_return_the_four_contract_fields(
 
     assert response.status_code == 200
     data = response.json()
-    assert set(data) == _FIELDS
+    assert set(data) == _FIELDS | {"team"}
     assert data["product"] in _LABELS["product"]
     for field in ("severity", "urgency", "frustration"):
         assert data[field] in _LABELS[field]

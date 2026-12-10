@@ -3,8 +3,8 @@
 `TicketClassifyRequest` valida la entrada de `POST /api/tickets/classify` con
 las longitudes del Contrato A (subject 5-120, description 10-2000) y el
 clasificador seleccionado (`groq` por defecto). `TicketClassification` modela
-la salida de nivel 1: los cuatro campos de clasificación. `team`, `confidence`
-y `needs_review` se añaden en tareas posteriores (T-1.12 y niveles 2-3).
+la salida: los cuatro campos de clasificación y el equipo (T-2.2).
+`confidence` y `needs_review` se añaden en el nivel 3.
 """
 
 from __future__ import annotations
@@ -40,13 +40,15 @@ class TicketClassifyRequest(BaseModel):
 
 
 class TicketClassification(BaseModel):
-    """Salida de nivel 1: los cuatro campos de clasificación del Contrato C.
+    """Salida de `classify`: los cuatro campos del Contrato C y el equipo.
 
     Los valores permitidos viven en `config/labels.json` (producto y la escala
-    low/medium/high) y los garantiza el servicio clasificador.
+    low/medium/high) y los garantiza el servicio clasificador. El equipo sale
+    de la tabla de `config/routing.json` (T-2.2).
     """
 
     product: str
     severity: str
     urgency: str
     frustration: str
+    team: str

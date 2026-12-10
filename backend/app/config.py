@@ -9,6 +9,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 # backend/app/config.py -> backend -> raíz del repositorio.
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LABELS_PATH = REPO_ROOT / "config" / "labels.json"
+ROUTING_PATH = REPO_ROOT / "config" / "routing.json"
 CLASSIFY_PROMPT_PATH = REPO_ROOT / "ml" / "prompts" / "classify_ticket.txt"
 TFIDF_TRAIN_PATH = REPO_ROOT / "ml" / "data" / "processed" / "train.csv"
 

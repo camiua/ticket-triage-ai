@@ -24,6 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
+from sklearn.metrics import precision_recall_fscore_support
 
 from ml.src.evaluate import (
     FIELDS,
@@ -31,6 +32,7 @@ from ml.src.evaluate import (
     align_by_id,
     evaluate,
     f1_by_language,
+    load_labels,
     load_train,
     valid_rate,
 )
@@ -116,6 +118,27 @@ def run_stats(run: Path) -> tuple[float, float]:
     return seconds, valid
 
 
+def per_class(true: pd.DataFrame, pred: pd.DataFrame) -> dict:
+    """Precision, recall, F1 y número de tickets de cada valor, campo a campo."""
+    labels = load_labels()
+    result = {}
+    for field in FIELDS:
+        values = labels[field]
+        precision, recall, f1, support = precision_recall_fscore_support(
+            true[field], pred[field], labels=values, zero_division=0
+        )
+        result[field] = {
+            value: {
+                "precision": round(float(p), 4),
+                "recall": round(float(r), 4),
+                "f1": round(float(f), 4),
+                "support": int(s),
+            }
+            for value, p, r, f, s in zip(values, precision, recall, f1, support)
+        }
+    return result
+
+
 def score(
     name: str,
     kind: str,
@@ -143,6 +166,14 @@ def score(
         ),
         "seconds_per_ticket": seconds_per_ticket,
         "missing_predictions": len(missing or []),
+        "per_class": per_class(true, pred),
+        "confusion": {
+            field: {
+                "labels": list(results["fields"][field]["confusion_matrix"].index),
+                "matrix": results["fields"][field]["confusion_matrix"].values.tolist(),
+            }
+            for field in FIELDS
+        },
     }
 
 

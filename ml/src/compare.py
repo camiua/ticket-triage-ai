@@ -10,7 +10,9 @@ con `evaluate.py` (T-1.7) y escribe:
   la comparativa (fecha, commit y huella de cada archivo de entrada), para las
   gráficas y, más adelante, para el panel de la aplicación.
 
-No vuelve a ejecutar ningún modelo y no lee el test manual (D-7).
+Además escribe `ml/results/comparison_manual_test.json` con el resultado del test
+manual: solo puntúa predicciones ya guardadas (T-1.10). No vuelve a ejecutar ningún
+modelo ni ajusta nada con el test (D-7).
 """
 
 from __future__ import annotations
@@ -28,11 +30,13 @@ from sklearn.metrics import precision_recall_fscore_support
 
 from ml.src.evaluate import (
     FIELDS,
+    MANUAL_TEST_DIR,
     MostFrequentBaseline,
     align_by_id,
     evaluate,
     f1_by_language,
     load_labels,
+    load_test,
     load_train,
     valid_rate,
 )
@@ -41,6 +45,7 @@ from ml.src.validate import read_csv
 PROCESSED = Path("ml/data/processed")
 VALIDATION_FILE = PROCESSED / "validation.csv"
 DEFAULT_OUTPUT = Path("ml/results/comparison_validation.json")
+MANUAL_TEST_OUTPUT = Path("ml/results/comparison_manual_test.json")
 
 
 @dataclass(frozen=True)
@@ -87,6 +92,22 @@ APPROACHES = [
         kind="LLM en la nube",
         predictions=PROCESSED / "llm_cloud_gpt-oss-20b_predictions_complete_eval.csv",
         run=PROCESSED / "llm_cloud_gpt-oss-20b_predictions_complete.csv",
+    ),
+]
+
+# Test manual: solo los dos LLM que se midieron en él (T-1.10).
+MANUAL_TEST_APPROACHES = [
+    Approach(
+        name="gpt-oss-20b (Groq)",
+        kind="LLM en la nube",
+        predictions=PROCESSED / "llm_gpt-oss-20b_manual_test_predictions_eval.csv",
+        run=PROCESSED / "llm_gpt-oss-20b_manual_test_predictions.csv",
+    ),
+    Approach(
+        name="qwen2.5:3b",
+        kind="LLM local",
+        predictions=PROCESSED / "llm_qwen2.5-3b_manual_test_predictions_eval.csv",
+        run=PROCESSED / "llm_qwen2.5-3b_manual_test_predictions.csv",
     ),
 ]
 
@@ -247,32 +268,42 @@ def markdown_table(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def build_report(approaches: list[Approach], true: pd.DataFrame) -> dict:
+def build_report(
+    approaches: list[Approach],
+    true: pd.DataFrame,
+    dataset: str = "validation",
+    true_files: list[Path] | None = None,
+) -> dict:
     """Comparativa con sus metadatos, para que se pueda rastrear de dónde sale."""
-    inputs = [VALIDATION_FILE, *[a.predictions for a in approaches]]
+    inputs = [*(true_files or [VALIDATION_FILE]), *[a.predictions for a in approaches]]
     inputs += [a.run for a in approaches if a.run is not None]
     return {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "git_commit": current_commit(),
-        "dataset": "validation",
+        "dataset": dataset,
         "tickets": len(true),
         "inputs": {str(path.as_posix()): file_sha256(path) for path in inputs},
         "results": compare(approaches, true),
     }
 
 
+def write_report(report: dict, path: Path) -> None:
+    """Guarda una comparativa en JSON."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--manual-output", type=Path, default=MANUAL_TEST_OUTPUT)
     args = parser.parse_args(argv)
 
     true = read_csv(VALIDATION_FILE)
     report = build_report(APPROACHES, true)
-
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_report(report, args.output)
 
     print(markdown_table(report["results"]))
     print(f"\nComparativa guardada en {args.output}")
@@ -282,6 +313,19 @@ def main(argv: list[str] | None = None) -> int:
                 f"AVISO: {row['name']} no tiene predicción para "
                 f"{row['missing_predictions']} tickets (cuentan como error)."
             )
+
+    test = load_test()
+    manual = build_report(
+        MANUAL_TEST_APPROACHES,
+        test,
+        dataset="manual_test",
+        true_files=sorted(MANUAL_TEST_DIR.glob("*.csv")),
+    )
+    write_report(manual, args.manual_output)
+
+    print("\nTest manual (predicciones ya guardadas, D-7):\n")
+    print(markdown_table(manual["results"]))
+    print(f"\nTest manual guardado en {args.manual_output}")
     return 0
 
 

@@ -4,6 +4,7 @@ import pandas as pd
 
 from ml.src.compare import (
     Approach,
+    build_report,
     file_sha256,
     format_seconds,
     markdown_table,
@@ -139,3 +140,21 @@ def test_confusion_matrix_shows_where_the_model_gets_confused(tmp_path: Path) ->
     row = confusion["matrix"][labels.index("Backup")]
     assert row[labels.index("Archive")] == 1
     assert row[labels.index("Backup")] == 1
+
+
+def test_report_records_which_dataset_and_files_it_used(tmp_path: Path) -> None:
+    true = tickets()
+    true_file = write(true, tmp_path / "manual_test_1.csv")
+    predictions = write(true.drop(columns="language"), tmp_path / "pred.csv")
+    approach = Approach(
+        "Perfecto", "LLM en la nube", predictions, seconds_per_ticket=1.0
+    )
+
+    report = build_report(
+        [approach], true, dataset="manual_test", true_files=[true_file]
+    )
+
+    assert report["dataset"] == "manual_test"
+    assert report["tickets"] == 4
+    assert true_file.as_posix() in report["inputs"]
+    assert predictions.as_posix() in report["inputs"]

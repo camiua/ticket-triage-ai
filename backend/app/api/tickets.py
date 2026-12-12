@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+import logging
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from ..db.session import get_session
 from ..schemas.ticket import TicketClassification, TicketClassifyRequest
 from ..services import classifier as classifier_service
 from ..services import routing
 from ..services.errors import ClassifierExecutionError, ClassifierUnavailableError
+from ..services.tickets import save_classified_ticket
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/tickets", tags=["tickets"])
 
@@ -18,8 +26,11 @@ _INTERNAL_ERROR = "Error interno del servidor."
 
 
 @router.post("/classify", response_model=TicketClassification)
-def classify_ticket(payload: TicketClassifyRequest) -> TicketClassification:
-    """Clasifica un ticket y le asigna su equipo (Contrato C y Contrato D)."""
+def classify_ticket(
+    payload: TicketClassifyRequest,
+    session: Annotated[Session, Depends(get_session)],
+) -> TicketClassification:
+    """Clasifica un ticket, le asigna su equipo y lo guarda (Contrato C y D)."""
 
     name = payload.classifier.value
 
@@ -44,4 +55,19 @@ def classify_ticket(payload: TicketClassifyRequest) -> TicketClassification:
     except Exception as exc:
         raise HTTPException(status_code=500, detail=_INTERNAL_ERROR) from exc
 
-    return TicketClassification(**result, team=team)
+    classification = TicketClassification(**result, team=team)
+    try:
+        save_classified_ticket(
+            session,
+            subject=payload.subject,
+            description=payload.description,
+            classifier=name,
+            result=result,
+            team=team,
+        )
+    except Exception as exc:
+        session.rollback()
+        logger.exception("No se pudo guardar el ticket clasificado")
+        raise HTTPException(status_code=500, detail=_INTERNAL_ERROR) from exc
+
+    return classification

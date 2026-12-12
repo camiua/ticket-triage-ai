@@ -17,7 +17,7 @@ Según las dependencias reales del repositorio:
 - **Frontend:** React 19, TypeScript, Vite, ESLint y Prettier. Las dependencias se fijan en `frontend/package.json` y `frontend/package-lock.json`.
 - **Contenedores:** Docker y Docker Compose (`backend/Dockerfile`, `frontend/Dockerfile` y `docker-compose.yml`).
 
-El plan prevé SQLAlchemy, SQLite y Nivo para fases posteriores, pero todavía no figuran en las dependencias instaladas.
+SQLAlchemy ya está integrado y SQLite se utiliza como base de datos local; Nivo sigue previsto para fases posteriores.
 
 ## Estructura principal
 

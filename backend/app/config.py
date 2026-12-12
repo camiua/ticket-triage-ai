@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     render: bool = False
     ollama_enabled: bool = False
 
+    # Base de datos local y desplegada (D-13).
+    database_url: str = "sqlite:///./data/triageai.db"
+
     # LLM (Groq por defecto; Qwen/Ollama solo en local).
     llm_api_key: SecretStr = SecretStr("")
     llm_timeout_seconds: float = 120.0

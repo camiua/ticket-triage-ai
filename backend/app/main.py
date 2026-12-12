@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from .api import tickets
 from .config import settings
+from .db.session import init_db
 from .services import classifier as classifier_service
 
 logger = logging.getLogger(__name__)
@@ -16,7 +17,9 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Ajusta el TF-IDF una sola vez al arrancar el servicio (D1)."""
+    """Prepara la base de datos y ajusta el TF-IDF al arrancar el servicio."""
+
+    init_db()
 
     # Un fallo de precarga no debe impedir que el resto de clasificadores arranque.
     try:

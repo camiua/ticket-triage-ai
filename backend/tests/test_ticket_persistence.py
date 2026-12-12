@@ -71,7 +71,20 @@ def test_classify_persists_the_ticket(
     assert ticket.frustration == VALID_RESULT["frustration"]
     assert ticket.team == "Support"
     assert ticket.classifier == "groq"
+    assert ticket.code == "TCK-0001"
+    assert ticket.status == "waiting"
+    assert ticket.priority == "low"
+    assert ticket.decision is None
+    assert ticket.suggestion_product == VALID_RESULT["product"]
+    assert ticket.suggestion_severity == VALID_RESULT["severity"]
+    assert ticket.suggestion_urgency == VALID_RESULT["urgency"]
+    assert ticket.suggestion_frustration == VALID_RESULT["frustration"]
+    assert ticket.received_at is not None
     assert ticket.created_at is not None
+
+    inbox = client.get("/api/tickets?status=waiting")
+    assert inbox.status_code == 200
+    assert [item["id"] for item in inbox.json()] == [ticket.code]
 
 
 def test_each_classification_creates_a_new_ticket(
@@ -85,7 +98,9 @@ def test_each_classification_creates_a_new_ticket(
     assert first.status_code == 200
     assert second.status_code == 200
     assert fake.calls == 2
-    assert len(stored_tickets(db_session)) == 2
+    tickets = stored_tickets(db_session)
+    assert len(tickets) == 2
+    assert {ticket.code for ticket in tickets} == {"TCK-0001", "TCK-0002"}
 
 
 def test_invalid_ticket_is_not_persisted(db_session: Session) -> None:

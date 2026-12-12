@@ -7,6 +7,7 @@ from ml.src.compare import (
     file_sha256,
     format_seconds,
     markdown_table,
+    per_class,
     run_stats,
     score_approach,
 )
@@ -106,3 +107,35 @@ def test_file_hash_changes_when_the_file_changes(tmp_path: Path) -> None:
     path.write_text("a\n2\n", encoding="utf-8")
 
     assert file_sha256(path) != before
+
+
+def test_per_class_gives_the_four_numbers_for_each_value() -> None:
+    true = tickets()
+
+    result = per_class(true, true.copy())
+
+    backup = result["product"]["Backup"]
+    assert backup == {"precision": 1.0, "recall": 1.0, "f1": 1.0, "support": 2}
+
+
+def test_value_without_tickets_has_support_zero() -> None:
+    true = tickets()
+
+    result = per_class(true, true.copy())
+
+    assert result["product"]["ILM"]["support"] == 0
+    assert result["urgency"]["medium"]["support"] == 0
+
+
+def test_confusion_matrix_shows_where_the_model_gets_confused(tmp_path: Path) -> None:
+    true = tickets()
+    pred = true.drop(columns="language").copy()
+    pred.loc[0, "product"] = "Archive"  # era Backup y el modelo dice Archive
+    approach = Approach("Un error", "ML clásico", write(pred, tmp_path / "p.csv"))
+
+    confusion = score_approach(approach, true)["confusion"]["product"]
+
+    labels = confusion["labels"]
+    row = confusion["matrix"][labels.index("Backup")]
+    assert row[labels.index("Archive")] == 1
+    assert row[labels.index("Backup")] == 1

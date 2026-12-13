@@ -918,6 +918,10 @@
   color: var(--navy);
 }
 
+.ticket-title:focus {
+  outline: none;
+}
+
 .ticket-description {
   max-width: 760px;
   margin: 0 0 20px;

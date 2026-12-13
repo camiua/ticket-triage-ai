@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { modelLabel } from '../api/models'
 import { productCode } from '../api/products'
 import type { Review } from '../api/review'
@@ -10,6 +10,7 @@ import {
   type TicketStatus,
 } from '../api/tickets'
 import { QueueList } from '../components/QueueList'
+import { isButtonTarget, isPlainKey, isTypingTarget } from '../keyboard'
 import { RoutingPass } from '../components/RoutingPass'
 import { WAIT_WARNING_MINUTES, formatWait, minutesWaiting } from '../queue'
 
@@ -80,6 +81,8 @@ export function InboxPage({ hidden = false, onWaitingChange }: InboxPageProps) {
   const [lastRouted, setLastRouted] = useState<Ticket | null>(null)
   /** Cuándo abrió el agente la app: "Your session" cuenta desde aquí. */
   const [sessionStart] = useState(() => Date.now())
+  /** Título del ticket abierto: recibe el foco al abrir cada ticket. */
+  const titleRef = useRef<HTMLHeadingElement>(null)
 
   // Al abrir la página, pide las dos colas a la API a la vez.
   useEffect(() => {
@@ -106,6 +109,37 @@ export function InboxPage({ hidden = false, onWaitingChange }: InboxPageProps) {
   useEffect(() => {
     if (!loading) onWaitingChange?.(waiting.length)
   }, [loading, waiting.length, onWaitingChange])
+
+  // Al abrir un ticket, el foco pasa a su título: los atajos (↵, E) actúan
+  // sobre él y un lector de pantalla anuncia el ticket nuevo.
+  useEffect(() => {
+    if (!hidden && selectedId) titleRef.current?.focus()
+  }, [hidden, selectedId])
+
+  // Atajos de la cola: ↵ empieza por el más urgente; J / K, siguiente / anterior.
+  useEffect(() => {
+    if (hidden) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (!isPlainKey(event) || isTypingTarget(event.target)) return
+      const position = waiting.findIndex((t) => t.id === selectedId)
+      if (
+        event.key === 'Enter' &&
+        !selectedId &&
+        waiting[0] &&
+        !isButtonTarget(event.target)
+      ) {
+        event.preventDefault()
+        setSelectedId(waiting[0].id)
+      } else if (event.key === 'j' || event.key === 'J') {
+        const next = waiting[position + 1] ?? waiting[0]
+        if (next && next.id !== selectedId) setSelectedId(next.id)
+      } else if ((event.key === 'k' || event.key === 'K') && position > 0) {
+        setSelectedId(waiting[position - 1].id)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [hidden, waiting, selectedId])
 
   /**
    * Guarda la decisión del agente (PATCH) y mueve el ticket a Triaged con lo
@@ -222,7 +256,9 @@ export function InboxPage({ hidden = false, onWaitingChange }: InboxPageProps) {
                 ? `received ${ago(selected.received_at)}`
                 : `triaged ${ago(selected.reviewed_at ?? selected.received_at)}`}
             </p>
-            <h1 className="ticket-title">{selected.subject}</h1>
+            <h1 className="ticket-title" ref={titleRef} tabIndex={-1}>
+              {selected.subject}
+            </h1>
             <p className="ticket-description">{selected.description}</p>
 
             <RoutingPass
@@ -241,7 +277,7 @@ export function InboxPage({ hidden = false, onWaitingChange }: InboxPageProps) {
               meta={cardMeta(selected)}
               destination={`${selected.team} team`}
               stub={{ label: 'Priority', level: selected.priority }}
-              shortcuts
+              shortcuts={!hidden}
               onConfirm={() => decide(selected, { decision: 'confirmed' })}
               onCorrect={(values) =>
                 decide(selected, { decision: 'corrected', ...values })

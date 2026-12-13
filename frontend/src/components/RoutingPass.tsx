@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { modelLabel } from '../api/models'
 import { PRODUCTS, productCode } from '../api/products'
 import { LEVELS, type Review, type Routing } from '../api/review'
 import type { Classification, ClassifyRequest, Level } from '../api/types'
+import { isButtonTarget, isPlainKey, isTypingTarget } from '../keyboard'
 import { LevelMeter } from './LevelMeter'
 
 type Props = {
@@ -17,7 +18,7 @@ type Props = {
   destination?: string
   /** Nivel del talón; si no se pasa, la severidad. */
   stub?: { label: string; level: Level }
-  /** Muestra las teclas de los atajos en los botones (Inbox). */
+  /** Muestra las teclas de los atajos y las activa: ↵ confirma, E corrige, Esc cancela. */
   shortcuts?: boolean
 }
 
@@ -63,6 +64,33 @@ export function RoutingPass({
     onCorrect(draft)
     setEditing(false)
   }
+
+  // Atajos de la tarjeta (solo si se activan, como en el Inbox).
+  useEffect(() => {
+    if (!shortcuts) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (!isPlainKey(event)) return
+      if (editing) {
+        if (event.key === 'Escape') setEditing(false)
+        return
+      }
+      if (isTypingTarget(event.target)) return
+      if (
+        event.key === 'Enter' &&
+        review.status === 'pending' &&
+        !isButtonTarget(event.target)
+      ) {
+        event.preventDefault()
+        onConfirm()
+      } else if (event.key === 'e' || event.key === 'E') {
+        event.preventDefault()
+        setDraft(final)
+        setEditing(true)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [shortcuts, editing, review.status, onConfirm, final])
 
   return (
     <section className="pass" aria-live="polite" aria-label="Triage suggestion">

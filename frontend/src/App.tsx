@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { preloadMetrics } from './api/metrics'
 import { PAGES, type Page } from './pages'
+import { ActivityPage } from './pages/ActivityPage'
 import { InboxPage } from './pages/InboxPage'
 import './App.css'
 
@@ -60,7 +61,9 @@ function App() {
           </Suspense>
         </div>
       )}
-      {page === 'activity' || page === 'settings' ? (
+      {/* My activity sí se crea cada vez: sus datos cambian con cada decisión. */}
+      {page === 'activity' && <ActivityPage onNavigate={navigate} />}
+      {page === 'settings' ? (
         <main className="page-placeholder">
           <h1>{title}</h1>
           <p>In progress.</p>

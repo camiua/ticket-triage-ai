@@ -1,5 +1,5 @@
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .api import tickets
+from .api import metrics, tickets
 from .config import settings
 from .services import classifier as classifier_service
 
@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     """Ajusta el TF-IDF una sola vez al arrancar el servicio (D1)."""
 
     # Un fallo de precarga no debe impedir que el resto de clasificadores arranque.
@@ -37,6 +37,7 @@ app.add_middleware(
 )
 
 app.include_router(tickets.router)
+app.include_router(metrics.router)
 
 
 def _invalid_field(exc: RequestValidationError) -> str:

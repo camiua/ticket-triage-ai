@@ -1,9 +1,15 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
+import { mockQueue } from './test/tickets'
 
 describe('Navigation', () => {
+  // El Inbox pide la cola al abrirse: le damos una API falsa sin tickets.
+  beforeEach(() => {
+    mockQueue([])
+  })
+
   it('opens the inbox first', () => {
     render(<App />)
 

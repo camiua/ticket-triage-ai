@@ -14,8 +14,10 @@ METRICS_VALIDATION_PATH = REPO_ROOT / "ml" / "results" / "comparison_validation.
 METRICS_MANUAL_TEST_PATH = REPO_ROOT / "ml" / "results" / "comparison_manual_test.json"
 CLASSIFY_PROMPT_PATH = REPO_ROOT / "ml" / "prompts" / "classify_ticket.txt"
 TFIDF_TRAIN_PATH = REPO_ROOT / "ml" / "data" / "processed" / "train.csv"
+DEMO_TICKETS_PATH = REPO_ROOT / "ml" / "data" / "demo" / "inbox_demo.csv"
 
 DEFAULT_CLASSIFIER = "groq"
+DEFAULT_FALLBACK_TO_TFIDF = True
 
 
 def _split_origins(value: object) -> object:
@@ -34,6 +36,13 @@ class Settings(BaseSettings):
     # Entorno. Render define RENDER=true automáticamente; Qwen se deshabilita allí.
     render: bool = False
     ollama_enabled: bool = False
+
+    # Base de datos local y desplegada (D-13).
+    database_url: str = "sqlite:///./data/triageai.db"
+
+    # Valores iniciales de los ajustes de la Inbox (D-13).
+    default_classifier: str = DEFAULT_CLASSIFIER
+    default_fallback_to_tfidf: bool = DEFAULT_FALLBACK_TO_TFIDF
 
     # LLM (Groq por defecto; Qwen/Ollama solo en local).
     llm_api_key: SecretStr = SecretStr("")

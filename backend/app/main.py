@@ -8,15 +8,30 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .api import metrics, tickets
+from .api import settings as settings_api
 from .config import settings
+from .db.session import SessionLocal, init_db
 from .services import classifier as classifier_service
+from .services.demo import load_demo_tickets
 
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
-    """Ajusta el TF-IDF una sola vez al arrancar el servicio (D1)."""
+    """Prepara la base de datos y ajusta el TF-IDF al arrancar el servicio."""
+
+    init_db()
+
+    # La demo solo se carga si no hay tickets; no debe impedir el arranque.
+    with SessionLocal() as session:
+        try:
+            loaded = load_demo_tickets(session)
+            if loaded:
+                logger.info("Cargados %s tickets de demo de Inbox", loaded)
+        except Exception as exc:  # noqa: BLE001
+            session.rollback()
+            logger.warning("No se pudieron cargar los tickets de demo: %s", exc)
 
     # Un fallo de precarga no debe impedir que el resto de clasificadores arranque.
     try:
@@ -38,6 +53,7 @@ app.add_middleware(
 
 app.include_router(tickets.router)
 app.include_router(metrics.router)
+app.include_router(settings_api.router)
 
 
 def _invalid_field(exc: RequestValidationError) -> str:

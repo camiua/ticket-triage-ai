@@ -20,6 +20,7 @@ COPY ml/__init__.py ./ml/__init__.py
 COPY ml/src ./ml/src
 COPY ml/prompts ./ml/prompts
 COPY ml/data/processed/train.csv ./ml/data/processed/train.csv
+COPY ml/data/demo ./ml/data/demo
 RUN uv sync --frozen --no-dev
 
 EXPOSE 8000

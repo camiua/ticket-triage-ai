@@ -17,7 +17,7 @@ Según las dependencias reales del repositorio:
 - **Frontend:** React 19, TypeScript, Vite, ESLint y Prettier. Las dependencias se fijan en `frontend/package.json` y `frontend/package-lock.json`.
 - **Contenedores:** Docker y Docker Compose (`backend/Dockerfile`, `frontend/Dockerfile` y `docker-compose.yml`).
 
-El plan prevé SQLAlchemy, SQLite y Nivo para fases posteriores, pero todavía no figuran en las dependencias instaladas.
+SQLAlchemy ya está integrado y SQLite se utiliza como base de datos local; Nivo sigue previsto para fases posteriores.
 
 ## Estructura principal
 
@@ -61,7 +61,7 @@ Un único `pyproject.toml` cubre backend y ML; el frontend tiene su propio `pack
 
 ## Variables de entorno
 
-La plantilla `.env.example` recoge las nueve variables del Contrato F (`.specify/1_spec.md` §1.4) con los valores vacíos. Para configurar el proyecto:
+La plantilla `.env.example` recoge las variables del Contrato F (`.specify/1_spec.md` §1.4) y los ajustes de la Inbox. Para configurar el proyecto:
 
 ```bash
 cp .env.example .env
@@ -69,11 +69,11 @@ cp .env.example .env
 
 Después rellena en `.env` solo los valores que necesites. `.env` está excluido de Git por `.gitignore` y no debe subirse al repositorio. `LLM_API_KEY` es un secreto: nunca se pone en el código ni en la documentación.
 
-- El backend lee `.env` desde el directorio de trabajo actual mediante pydantic-settings (`backend/app/config.py`). De momento solo utiliza `CORS_ORIGINS`.
+- El backend lee `.env` desde el directorio de trabajo actual mediante pydantic-settings (`backend/app/config.py`): base de datos, LLM/clasificadores y ajustes iniciales de la Inbox (`DEFAULT_CLASSIFIER`, `DEFAULT_FALLBACK_TO_TFIDF`).
 - Docker Compose lee `CORS_ORIGINS` y `OLLAMA_BASE_URL` desde el entorno o desde el `.env` de la raíz; si no están definidos, aplica los valores alternativos indicados en `docker-compose.yml`.
 - Compose fija internamente `VITE_API_PROXY_TARGET=http://backend:8000` para que el proxy de Vite llegue al backend dentro de la red de Docker. En local, sin Docker, `frontend/vite.config.ts` usa `http://127.0.0.1:8000` por defecto.
 
-Los valores de ejemplo de cada variable están en el Contrato F. El resto de variables todavía no son leídas por el código actual.
+Los valores de ejemplo de cada variable están en `.env.example`.
 
 ## Arranque en local
 
@@ -91,6 +91,10 @@ La API queda en `http://localhost:8000`. Para ejecutar sus tests:
 ```bash
 uv run pytest backend/tests
 ```
+
+Endpoints de Inbox: `GET /api/tickets?status=waiting|triaged`, `POST /api/tickets`, `PATCH /api/tickets/{id}` y `GET/PUT /api/settings`. Si la base de datos está vacía, el arranque carga 40 tickets de demostración desde `ml/data/demo/inbox_demo.csv`.
+
+En Render (plan gratuito) el archivo SQLite no persiste entre reinicios: se recargan los 40 tickets de demo y se pierden los enviados durante una prueba; los ajustes de Inbox vuelven a los valores por defecto.
 
 ### Frontend
 

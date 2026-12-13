@@ -40,6 +40,56 @@ describe('Inbox', () => {
     ).toBeInTheDocument()
   })
 
+  it('confirms the suggestion and moves the ticket to Triaged', async () => {
+    const fetch = mockQueue([URGENT, LATER])
+    const user = userEvent.setup()
+    render(<InboxPage />)
+
+    await user.click(
+      await screen.findByRole('button', { name: /Start with the most urgent/ }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Confirm route' }))
+
+    expect(
+      await screen.findByRole('tab', { name: 'Triaged (1)' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Waiting (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Previous ticket routed to Support · Backup',
+    )
+    expect(
+      screen.getByRole('heading', { name: 'Question about ILM' }),
+    ).toBeInTheDocument()
+    const [url, init] = fetch.mock.calls.at(-1)!
+    expect(url).toBe('/api/tickets/T-0002')
+    expect(JSON.parse(String(init?.body))).toEqual({ decision: 'confirmed' })
+  })
+
+  it('saves a correction with the four fields', async () => {
+    const fetch = mockQueue([URGENT])
+    const user = userEvent.setup()
+    render(<InboxPage />)
+
+    await user.click(
+      await screen.findByRole('button', { name: /Start with the most urgent/ }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Correct' }))
+    await user.selectOptions(screen.getByLabelText('Product'), 'Archive')
+    await user.click(screen.getByRole('button', { name: 'Save correction' }))
+
+    expect(
+      await screen.findByRole('tab', { name: 'Triaged (1)' }),
+    ).toBeInTheDocument()
+    const [, init] = fetch.mock.calls.at(-1)!
+    expect(JSON.parse(String(init?.body))).toEqual({
+      decision: 'corrected',
+      product: 'Archive',
+      severity: 'high',
+      urgency: 'medium',
+      frustration: 'low',
+    })
+  })
+
   it('says when there is nothing waiting', async () => {
     mockQueue([])
     render(<InboxPage />)

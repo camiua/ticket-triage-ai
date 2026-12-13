@@ -28,13 +28,25 @@ export function makeTicket(changes: Partial<Ticket> = {}): Ticket {
   }
 }
 
-/** API falsa: devuelve una lista distinta para cada estado de la cola. */
+function json(body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+/**
+ * API falsa del Inbox: devuelve una lista distinta para cada estado de la
+ * cola y, al recibir una decisión (PATCH), el ticket ya triado.
+ */
 export function mockQueue(waiting: Ticket[], triaged: Ticket[] = []) {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
-    const body = String(url).includes('status=waiting') ? waiting : triaged
-    return new Response(JSON.stringify(body), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    })
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    if (init?.method === 'PATCH') {
+      const id = String(url).split('/').pop()
+      const ticket = [...waiting, ...triaged].find((t) => t.id === id)
+      const decision = JSON.parse(String(init.body))
+      return json({ ...ticket, ...decision, status: 'triaged' })
+    }
+    return json(String(url).includes('status=waiting') ? waiting : triaged)
   })
 }

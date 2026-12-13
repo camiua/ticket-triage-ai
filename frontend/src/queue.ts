@@ -4,13 +4,19 @@
 export const WAIT_WARNING_MINUTES = 30
 
 /** Minutos completos que lleva esperando un ticket. */
-export function minutesWaiting(receivedAt: string, now: Date = new Date()): number {
+export function minutesWaiting(
+  receivedAt: string,
+  now: Date = new Date(),
+): number {
   const milliseconds = now.getTime() - new Date(receivedAt).getTime()
   return Math.max(0, Math.floor(milliseconds / 60_000))
 }
 
 /** ¿Lleva esperando más del límite? */
-export function isWaitingTooLong(receivedAt: string, now: Date = new Date()): boolean {
+export function isWaitingTooLong(
+  receivedAt: string,
+  now: Date = new Date(),
+): boolean {
   return minutesWaiting(receivedAt, now) > WAIT_WARNING_MINUTES
 }
 

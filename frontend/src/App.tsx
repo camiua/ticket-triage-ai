@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { PAGES, type Page } from './pages'
 import { ClassifyPage } from './pages/ClassifyPage'
+import { InboxPage } from './pages/InboxPage'
 import './App.css'
 
 /** Marco de la aplicación: barra lateral y la pantalla elegida. */
@@ -12,7 +13,9 @@ function App() {
   return (
     <div className="shell">
       <Sidebar current={page} onNavigate={setPage} />
-      {page === 'models' ? (
+      {page === 'inbox' ? (
+        <InboxPage />
+      ) : page === 'models' ? (
         <ClassifyPage />
       ) : (
         <main className="page-placeholder">

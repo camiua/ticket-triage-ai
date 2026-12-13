@@ -1,13 +1,21 @@
 .shell {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
-.classify-page {
+.classify-page,
+.inbox-page {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: 0;
+}
+
+.queue,
+.desk,
+.page-placeholder {
+  overflow-y: auto;
 }
 
 .page-placeholder {
@@ -648,13 +656,178 @@
   font-weight: 600;
 }
 
+/* Pestañas de la cola: Waiting y Triaged. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 20px 6px;
+}
+
+.tab {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.tab.active {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--paper);
+}
+
+.queue-hint {
+  margin: 0 20px 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.queue-error {
+  margin: 0 20px;
+}
+
+/* Inbox antes de abrir un ticket: centrado, como en el mockup. */
+.desk-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.welcome {
+  width: 100%;
+  max-width: 560px;
+}
+
+/* La línea con los colores de Syntax encima del saludo. */
+.welcome::before {
+  content: '';
+  display: block;
+  width: 96px;
+  height: 4px;
+  margin-bottom: 18px;
+  background: var(--syntax-gradient);
+}
+
+.welcome h1,
+.ticket-title {
+  margin: 0 0 6px;
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.welcome-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 28px 0;
+}
+
+.welcome-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.welcome-stats dt {
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.welcome-stats dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--navy);
+}
+
+.welcome-next {
+  margin-top: 10px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.primary {
+  padding: 10px 22px;
+  border: none;
+  border-radius: 3px;
+  background: var(--navy);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.welcome .primary {
+  width: 100%;
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+.welcome h1 {
+  margin-bottom: 10px;
+  font-size: 2.125rem;
+  letter-spacing: -0.02em;
+}
+
+.welcome > p {
+  color: var(--muted);
+}
+
+.welcome-stats dd.late {
+  color: #b45309;
+}
+
+.welcome .primary {
+  min-height: 56px;
+}
+
+.primary kbd {
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid rgb(255 255 255 / 50%);
+  border-radius: 3px;
+  font: inherit;
+}
+
+.welcome-next strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--navy-dark);
+}
+
+.primary:disabled {
+  background: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
 @media (max-width: 1000px) {
   .shell {
     grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
   }
 
-  .classify-page {
+  .classify-page,
+  .inbox-page {
     grid-template-columns: 1fr;
+  }
+
+  .queue,
+  .desk {
+    overflow-y: visible;
   }
 
   .sidebar {

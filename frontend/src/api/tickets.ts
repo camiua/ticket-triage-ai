@@ -25,8 +25,7 @@ export type Ticket = Routing & {
 
 /** Lo que envía el agente: confirmar, o corregir con los cuatro campos. */
 export type Decision =
-  | { decision: 'confirmed' }
-  | ({ decision: 'corrected' } & Routing)
+  { decision: 'confirmed' } | ({ decision: 'corrected' } & Routing)
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let response: Response
@@ -39,7 +38,9 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     throw new Error('This ticket no longer exists. Refresh the queue.')
   }
   if (!response.ok) {
-    throw new Error('Something went wrong on the server. Try again in a moment.')
+    throw new Error(
+      'Something went wrong on the server. Try again in a moment.',
+    )
   }
   return response.json()
 }

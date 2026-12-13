@@ -25,7 +25,8 @@ export function QueueList({
       {tickets.map((ticket) => {
         const open = ticket.id === selectedId
         const late =
-          ticket.status === 'waiting' && isWaitingTooLong(ticket.received_at, now)
+          ticket.status === 'waiting' &&
+          isWaitingTooLong(ticket.received_at, now)
 
         return (
           <li key={ticket.id}>
@@ -50,7 +51,9 @@ export function QueueList({
                     {formatWait(minutesWaiting(ticket.received_at, now))}
                   </span>
                 ) : (
-                  ticket.decision && <span>{DECISION_TEXT[ticket.decision]}</span>
+                  ticket.decision && (
+                    <span>{DECISION_TEXT[ticket.decision]}</span>
+                  )
                 )}
               </span>
               <LevelMeter level={ticket.priority} />

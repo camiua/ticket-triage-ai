@@ -14,6 +14,8 @@ from ..db.models import Ticket
 from .routing import team_for
 from .tickets import priority_for
 
+REVIEW_DELAY_MINUTES = 5
+
 
 def _row_ticket(row: dict[str, str], now: datetime) -> Ticket:
     status = row["status"].strip()
@@ -43,7 +45,7 @@ def _row_ticket(row: dict[str, str], now: datetime) -> Ticket:
     minutes_ago = int(row["minutes_ago"])
     received_at = now - timedelta(minutes=minutes_ago)
     reviewed_at = (
-        now - timedelta(minutes=max(0, minutes_ago // 2))
+        min(received_at + timedelta(minutes=REVIEW_DELAY_MINUTES), now)
         if status == "triaged"
         else None
     )

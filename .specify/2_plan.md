@@ -178,7 +178,7 @@ ticket-triage-ai/
 | `develop` → `main` (gates) | Obligatoria, con todo el equipo | Cierra un nivel completo |
 
 - Al cerrar una tarea: merge → `git switch develop` → `git pull` → `git branch -d <rama>`.
-- Un tag al cerrar cada nivel (`v1-base`, `v2-ampliacion`, `v3-avanzado`) y `v1.0` al congelar el código (9/12, ver `3_tasks.md`).
+- Un tag al cerrar cada nivel (`v1-base`, `v2-ampliacion`, `v3-avanzado`) y `v1.0` al congelar el código (14/12, ver `3_tasks.md`).
 
 ---
 

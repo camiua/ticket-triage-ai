@@ -1,7 +1,17 @@
 .shell {
   display: grid;
-  grid-template-columns: 200px 300px minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr);
   min-height: 100vh;
+}
+
+.classify-page {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.page-placeholder {
+  padding: 32px 48px;
 }
 
 /* Barra lateral: el azul marino de Syntax. */
@@ -23,9 +33,23 @@
 
 .nav-item {
   padding: 8px 10px;
+  border: 0;
   border-radius: 3px;
+  background: transparent;
   color: #c9d5f2;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  color: var(--paper);
+}
+
+.nav-item:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
 }
 
 .nav-item.active {
@@ -616,6 +640,10 @@
 
 @media (max-width: 1000px) {
   .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .classify-page {
     grid-template-columns: 1fr;
   }
 

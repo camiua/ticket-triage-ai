@@ -362,5 +362,5 @@ Tras el ensayo del 10/12 (pedían una demo más realista y explicar mejor la ele
 - **Nueva tarea:** T-2.5 · Inbox (D-21). Recoge el backend del PR #88.
 - **Reescritas:** T-2.4 (Model quality, una sola pantalla), T-3.2 (añade el selector de modelo, D-23) y T-3.5 (My activity, D-22).
 - **Pasan a próximos pasos:** T-2.3 (similares), T-3.1 (confianza) y T-3.4 (`/api/stats`). T-3.3 (respuesta sugerida), solo si hay tiempo.
-- Reparto: Camila, frontend de T-2.5, T-2.4 y T-3.5; Naimireth, T-3.2 completa.
+- Reparto (`2_plan.md` §2.13): Rol A, frontend de T-2.5, T-2.4 y T-3.5; Rol B, T-3.2 completa.
 - Lo que se pierde del briefing: duplicados (nivel 2) e indicador de confianza (nivel 3), documentados en la spec §1.6 y §1.7.

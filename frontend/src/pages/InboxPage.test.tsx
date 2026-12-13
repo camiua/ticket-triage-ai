@@ -45,14 +45,18 @@ describe('Inbox', () => {
     const user = userEvent.setup()
     render(<InboxPage />)
 
-    await user.click(
-      await screen.findByRole('button', { name: /Start with the most urgent/ }),
-    )
+    const start = await screen.findByRole('button', {
+      name: /Start with the most urgent/,
+    })
+    expect(screen.queryByText('Your session today')).not.toBeInTheDocument()
+    await user.click(start)
+    expect(screen.getByText('Your session today')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Confirm route' }))
 
     expect(
       await screen.findByRole('tab', { name: 'Triaged (1)' }),
     ).toBeInTheDocument()
+    expect(screen.getByText('Your session today')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Waiting (1)' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(
       'Previous ticket routed to Support · Backup',

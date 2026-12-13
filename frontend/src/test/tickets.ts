@@ -45,7 +45,12 @@ export function mockQueue(waiting: Ticket[], triaged: Ticket[] = []) {
       const id = String(url).split('/').pop()
       const ticket = [...waiting, ...triaged].find((t) => t.id === id)
       const decision = JSON.parse(String(init.body))
-      return json({ ...ticket, ...decision, status: 'triaged' })
+      return json({
+        ...ticket,
+        ...decision,
+        status: 'triaged',
+        reviewed_at: new Date().toISOString(),
+      })
     }
     return json(String(url).includes('status=waiting') ? waiting : triaged)
   })

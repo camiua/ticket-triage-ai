@@ -10,6 +10,12 @@
   display: none !important;
 }
 
+/* Contenedor de una página que se conserva: no ocupa sitio propio en la
+   cuadrícula, su contenido se coloca como si no existiera. */
+.page-slot {
+  display: contents;
+}
+
 .classify-page,
 .inbox-page {
   display: grid;
@@ -19,7 +25,8 @@
 
 .queue,
 .desk,
-.page-placeholder {
+.page-placeholder,
+.models-page {
   overflow-y: auto;
 }
 
@@ -1153,6 +1160,415 @@
   cursor: not-allowed;
 }
 
+/* Model quality (T-2.4): por qué Groq y dónde se equivoca. */
+.models-page {
+  padding: 24px 32px 40px;
+}
+
+.models-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.models-title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+}
+
+.models-header p {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.secondary {
+  padding: 9px 18px;
+  border: 1px solid var(--navy);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--navy);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.secondary:hover {
+  background: var(--mist);
+}
+
+.models-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.models-column > .confusion {
+  flex: 1;
+}
+
+.models-column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.chart-card,
+.card {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.chart-card figcaption,
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+
+.chart-title,
+.section-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.section-title {
+  margin-bottom: 8px;
+}
+
+.section-subtitle {
+  margin: 18px 0 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.chart-legend,
+.heatmap-legend,
+.per-value-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+.legend-dot.square {
+  border-radius: 2px;
+}
+
+.chart-area {
+  height: 300px;
+}
+
+.chart-note,
+.chart-caption {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.chart-caption {
+  margin-top: 10px;
+}
+
+.f1-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.f1-table th,
+.f1-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.f1-table thead th {
+  background: var(--mist);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.f1-table tbody th {
+  text-align: left;
+  font-weight: 500;
+}
+
+.f1-table .kind {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.f1-table .best {
+  font-weight: 700;
+}
+
+.f1-table .chosen th,
+.f1-table .chosen td:nth-last-child(2) {
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.f1-table .baseline {
+  color: var(--muted);
+}
+
+.final-test {
+  padding: 18px 22px;
+  border-radius: 3px;
+  background: var(--navy);
+  color: var(--paper);
+}
+
+.final-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+}
+
+/* Barras del test final frente al objetivo. */
+.final-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.final-bars li {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: #c9d5f2;
+}
+
+.final-bars li.chosen {
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.final-kind {
+  font-weight: 400;
+  color: #a9b9e3;
+}
+
+.final-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 15%);
+}
+
+.final-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: #a9b9e3;
+}
+
+.chosen .final-fill {
+  background: var(--green);
+}
+
+.final-target {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--paper);
+}
+
+.final-value {
+  text-align: right;
+}
+
+.final-legend {
+  margin: 10px 0 0;
+  font-size: 0.75rem;
+  color: #a9b9e3;
+}
+
+.final-score {
+  margin: 0;
+  font-size: 3rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.final-lead {
+  margin: 0;
+  font-weight: 500;
+}
+
+.final-note {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: #c9d5f2;
+}
+
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.pill.active {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--paper);
+}
+
+.heatmap {
+  height: 280px;
+}
+
+.heatmap-legend {
+  margin: 4px 0 0;
+}
+
+.findings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.finding {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--navy);
+  background: var(--mist);
+  font-size: 0.9rem;
+}
+
+.finding.mistake {
+  border-left-color: #f0821e;
+  background: #fdf3e8;
+}
+
+.bars {
+  height: 270px;
+}
+
+/* Pestañas Mistakes / By value: una sola vista a la vez, misma altura. */
+.view-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.view-head .chart-caption {
+  margin: 0;
+}
+
+.view-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--mist);
+}
+
+.view-tab {
+  padding: 5px 14px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.view-tab.active {
+  background: var(--paper);
+  color: var(--navy);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.view-body {
+  height: 310px;
+  margin-top: 6px;
+}
+
+.per-value-legend {
+  margin-bottom: 4px;
+}
+
+/* "Try a ticket": el formulario del nivel 1 con una barra para volver. */
+.models-try {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.try-bar {
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.try-bar button {
+  border: none;
+  background: none;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 @media (max-width: 1000px) {
   .shell {
     grid-template-columns: 1fr;
@@ -1161,7 +1577,8 @@
   }
 
   .classify-page,
-  .inbox-page {
+  .inbox-page,
+  .models-grid {
     grid-template-columns: 1fr;
   }
 

@@ -894,3 +894,30 @@ Medido con `uv run --env-file .env python -m ml.src.manual_test_llm --provider <
 - **Groq sube respecto a validation** (0,61 → 0,75), sobre todo en severidad, urgencia y frustración. La explicación más probable está en los datos: el test manual se etiquetó a mano con la guía, mientras que las variaciones de validation heredan las etiquetas de su semilla aunque el LLM cambie el tono al reescribirlas. Con 40 tickets, además, unos pocos aciertos mueven bastante el F1.
 - **Qwen baja respecto a validation** (0,56 → 0,49), sobre todo en severidad (0,28), urgencia (0,37) y en español (0,41). Como alternativa local, cumple su función de no enviar datos fuera, pero con una pérdida clara de acierto.
 - Las dos respuestas válidas al 100 %: el prompt y la validación de T-1.15 funcionan también con tickets escritos a mano.
+
+## T-2.4 · Métricas por valor y matrices de confusión
+
+`compare.py` guarda ahora en `ml/results/comparison_validation.json`, para cada enfoque:
+- `per_class`: precisión, recall, F1 y número de tickets (support) de cada valor de cada campo.
+- `confusion`: la matriz de confusión de cada campo (`labels` y `matrix`; fila = valor real, columna = valor predicho).
+
+Son los datos del panel de calidad del modelo (pestaña Model quality).
+
+### Lo que muestran para Groq (validation)
+- **Producto:** Documents es el más difícil (F1 0,72): 5 tickets de Documents se clasifican como Data Lakes y 4 de Backup como Documents.
+- **Frustración:** de 18 tickets con frustración alta, Groq solo detecta 1 (recall 0,06). Casi siempre responde "low".
+
+### Validation no tiene urgencia "medium"
+La división train/validation va por semillas (cada semilla con sus 8 variaciones queda entera en un lado, para no filtrar tickets casi iguales). Solo 7 de las 50 semillas tienen urgencia media y las 7 quedaron en train, así que validation tiene 0 tickets con urgencia media (train: 63; test manual: 6).
+
+El F1 macro de urgencia promedia los tres valores, y "medium" cuenta como 0 en todos los modelos. Recalculado sin esa clase vacía:
+
+| Enfoque | F1 medio (oficial) | F1 medio sin la clase vacía |
+|---|---:|---:|
+| gpt-oss-20b (Groq) | 0,61 | 0,69 |
+| qwen2.5:3b | 0,56 | 0,63 |
+| llama3.2:3b | 0,51 | 0,55 |
+| Embeddings + Regresión Logística | 0,46 | 0,51 |
+| TF-IDF + Regresión Logística | 0,33 | 0,37 |
+
+**El orden de los enfoques no cambia** y la decisión D-20 se mantiene. Los números oficiales se quedan como están (mismo método para todos, según la spec). El test manual sí incluye urgencia media, así que su resultado (Groq 0,75) no está afectado. Mejora para el futuro: dividir por semillas equilibrando también la urgencia, o escribir más semillas con urgencia media.

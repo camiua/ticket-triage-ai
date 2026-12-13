@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-08T17:11:24+00:00",
-  "git_commit": "52323dbc4621f2a1d2089530086b9dfff8c26bce",
+  "generated_at": "2026-12-12T09:11:38+00:00",
+  "git_commit": "64c4ff1f287ebebe3298971a97cee1f58da587f3",
   "dataset": "validation",
   "tickets": 90,
   "inputs": {
@@ -31,7 +31,221 @@
       },
       "valid_percent": 100.0,
       "seconds_per_ticket": 4.219011111111111,
-      "missing_predictions": 0
+      "missing_predictions": 0,
+      "per_class": {
+        "product": {
+          "Archive": {
+            "precision": 1.0,
+            "recall": 0.9444,
+            "f1": 0.9714,
+            "support": 18
+          },
+          "Data Lakes": {
+            "precision": 0.7826,
+            "recall": 1.0,
+            "f1": 0.878,
+            "support": 18
+          },
+          "Documents": {
+            "precision": 0.7222,
+            "recall": 0.7222,
+            "f1": 0.7222,
+            "support": 18
+          },
+          "Backup": {
+            "precision": 0.9333,
+            "recall": 0.7778,
+            "f1": 0.8485,
+            "support": 18
+          },
+          "ILM": {
+            "precision": 1.0,
+            "recall": 0.9444,
+            "f1": 0.9714,
+            "support": 18
+          }
+        },
+        "severity": {
+          "low": {
+            "precision": 0.575,
+            "recall": 0.5111,
+            "f1": 0.5412,
+            "support": 45
+          },
+          "medium": {
+            "precision": 0.4054,
+            "recall": 0.4167,
+            "f1": 0.411,
+            "support": 36
+          },
+          "high": {
+            "precision": 0.6923,
+            "recall": 1.0,
+            "f1": 0.8182,
+            "support": 9
+          }
+        },
+        "urgency": {
+          "low": {
+            "precision": 1.0,
+            "recall": 0.6825,
+            "f1": 0.8113,
+            "support": 63
+          },
+          "medium": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "high": {
+            "precision": 0.963,
+            "recall": 0.963,
+            "f1": 0.963,
+            "support": 27
+          }
+        },
+        "frustration": {
+          "low": {
+            "precision": 0.7681,
+            "recall": 0.9815,
+            "f1": 0.8618,
+            "support": 54
+          },
+          "medium": {
+            "precision": 0.2,
+            "recall": 0.2222,
+            "f1": 0.2105,
+            "support": 18
+          },
+          "high": {
+            "precision": 1.0,
+            "recall": 0.0556,
+            "f1": 0.1053,
+            "support": 18
+          }
+        }
+      },
+      "confusion": {
+        "product": {
+          "labels": [
+            "Archive",
+            "Data Lakes",
+            "Documents",
+            "Backup",
+            "ILM"
+          ],
+          "matrix": [
+            [
+              17,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              18,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              5,
+              13,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              4,
+              14,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              17
+            ]
+          ]
+        },
+        "severity": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              23,
+              22,
+              0
+            ],
+            [
+              17,
+              15,
+              4
+            ],
+            [
+              0,
+              0,
+              9
+            ]
+          ]
+        },
+        "urgency": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              43,
+              19,
+              1
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              26
+            ]
+          ]
+        },
+        "frustration": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              53,
+              1,
+              0
+            ],
+            [
+              14,
+              4,
+              0
+            ],
+            [
+              2,
+              15,
+              1
+            ]
+          ]
+        }
+      }
     },
     {
       "name": "qwen2.5:3b",
@@ -49,7 +263,221 @@
       },
       "valid_percent": 100.0,
       "seconds_per_ticket": 24.04714444444445,
-      "missing_predictions": 0
+      "missing_predictions": 0,
+      "per_class": {
+        "product": {
+          "Archive": {
+            "precision": 1.0,
+            "recall": 0.7222,
+            "f1": 0.8387,
+            "support": 18
+          },
+          "Data Lakes": {
+            "precision": 0.9375,
+            "recall": 0.8333,
+            "f1": 0.8824,
+            "support": 18
+          },
+          "Documents": {
+            "precision": 0.8095,
+            "recall": 0.9444,
+            "f1": 0.8718,
+            "support": 18
+          },
+          "Backup": {
+            "precision": 0.6667,
+            "recall": 0.8889,
+            "f1": 0.7619,
+            "support": 18
+          },
+          "ILM": {
+            "precision": 1.0,
+            "recall": 0.8889,
+            "f1": 0.9412,
+            "support": 18
+          }
+        },
+        "severity": {
+          "low": {
+            "precision": 0.5455,
+            "recall": 0.4,
+            "f1": 0.4615,
+            "support": 45
+          },
+          "medium": {
+            "precision": 0.3929,
+            "recall": 0.6111,
+            "f1": 0.4783,
+            "support": 36
+          },
+          "high": {
+            "precision": 1.0,
+            "recall": 0.1111,
+            "f1": 0.2,
+            "support": 9
+          }
+        },
+        "urgency": {
+          "low": {
+            "precision": 0.8472,
+            "recall": 0.9683,
+            "f1": 0.9037,
+            "support": 63
+          },
+          "medium": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "high": {
+            "precision": 1.0,
+            "recall": 0.5185,
+            "f1": 0.6829,
+            "support": 27
+          }
+        },
+        "frustration": {
+          "low": {
+            "precision": 0.9091,
+            "recall": 0.1852,
+            "f1": 0.3077,
+            "support": 54
+          },
+          "medium": {
+            "precision": 0.2609,
+            "recall": 1.0,
+            "f1": 0.4138,
+            "support": 18
+          },
+          "high": {
+            "precision": 1.0,
+            "recall": 0.5556,
+            "f1": 0.7143,
+            "support": 18
+          }
+        }
+      },
+      "confusion": {
+        "product": {
+          "labels": [
+            "Archive",
+            "Data Lakes",
+            "Documents",
+            "Backup",
+            "ILM"
+          ],
+          "matrix": [
+            [
+              13,
+              0,
+              2,
+              3,
+              0
+            ],
+            [
+              0,
+              15,
+              0,
+              3,
+              0
+            ],
+            [
+              0,
+              1,
+              17,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              2,
+              16,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2,
+              16
+            ]
+          ]
+        },
+        "severity": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              18,
+              27,
+              0
+            ],
+            [
+              14,
+              22,
+              0
+            ],
+            [
+              1,
+              7,
+              1
+            ]
+          ]
+        },
+        "urgency": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              61,
+              2,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              11,
+              2,
+              14
+            ]
+          ]
+        },
+        "frustration": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              10,
+              44,
+              0
+            ],
+            [
+              0,
+              18,
+              0
+            ],
+            [
+              1,
+              7,
+              10
+            ]
+          ]
+        }
+      }
     },
     {
       "name": "llama3.2:3b",
@@ -67,7 +495,221 @@
       },
       "valid_percent": 100.0,
       "seconds_per_ticket": 23.85928888888889,
-      "missing_predictions": 0
+      "missing_predictions": 0,
+      "per_class": {
+        "product": {
+          "Archive": {
+            "precision": 0.5312,
+            "recall": 0.9444,
+            "f1": 0.68,
+            "support": 18
+          },
+          "Data Lakes": {
+            "precision": 0.6429,
+            "recall": 1.0,
+            "f1": 0.7826,
+            "support": 18
+          },
+          "Documents": {
+            "precision": 0.9231,
+            "recall": 0.6667,
+            "f1": 0.7742,
+            "support": 18
+          },
+          "Backup": {
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "support": 18
+          },
+          "ILM": {
+            "precision": 1.0,
+            "recall": 0.2778,
+            "f1": 0.4348,
+            "support": 18
+          }
+        },
+        "severity": {
+          "low": {
+            "precision": 0.48,
+            "recall": 0.2667,
+            "f1": 0.3429,
+            "support": 45
+          },
+          "medium": {
+            "precision": 0.4035,
+            "recall": 0.6389,
+            "f1": 0.4946,
+            "support": 36
+          },
+          "high": {
+            "precision": 0.625,
+            "recall": 0.5556,
+            "f1": 0.5882,
+            "support": 9
+          }
+        },
+        "urgency": {
+          "low": {
+            "precision": 0.8,
+            "recall": 0.3175,
+            "f1": 0.4545,
+            "support": 63
+          },
+          "medium": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "high": {
+            "precision": 0.55,
+            "recall": 0.4074,
+            "f1": 0.4681,
+            "support": 27
+          }
+        },
+        "frustration": {
+          "low": {
+            "precision": 0.9259,
+            "recall": 0.463,
+            "f1": 0.6173,
+            "support": 54
+          },
+          "medium": {
+            "precision": 0.32,
+            "recall": 0.8889,
+            "f1": 0.4706,
+            "support": 18
+          },
+          "high": {
+            "precision": 0.7692,
+            "recall": 0.5556,
+            "f1": 0.6452,
+            "support": 18
+          }
+        }
+      },
+      "confusion": {
+        "product": {
+          "labels": [
+            "Archive",
+            "Data Lakes",
+            "Documents",
+            "Backup",
+            "ILM"
+          ],
+          "matrix": [
+            [
+              17,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              18,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              5,
+              12,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              1,
+              12,
+              0
+            ],
+            [
+              9,
+              4,
+              0,
+              0,
+              5
+            ]
+          ]
+        },
+        "severity": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              12,
+              30,
+              3
+            ],
+            [
+              13,
+              23,
+              0
+            ],
+            [
+              0,
+              4,
+              5
+            ]
+          ]
+        },
+        "urgency": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              20,
+              34,
+              9
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              5,
+              11,
+              11
+            ]
+          ]
+        },
+        "frustration": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              25,
+              26,
+              3
+            ],
+            [
+              2,
+              16,
+              0
+            ],
+            [
+              0,
+              8,
+              10
+            ]
+          ]
+        }
+      }
     },
     {
       "name": "Embeddings + Regresión Logística (híbrido)",
@@ -85,7 +727,221 @@
       },
       "valid_percent": 100.0,
       "seconds_per_ticket": 0.034,
-      "missing_predictions": 0
+      "missing_predictions": 0,
+      "per_class": {
+        "product": {
+          "Archive": {
+            "precision": 0.5769,
+            "recall": 0.8333,
+            "f1": 0.6818,
+            "support": 18
+          },
+          "Data Lakes": {
+            "precision": 0.8235,
+            "recall": 0.7778,
+            "f1": 0.8,
+            "support": 18
+          },
+          "Documents": {
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "support": 18
+          },
+          "Backup": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 18
+          },
+          "ILM": {
+            "precision": 0.9,
+            "recall": 1.0,
+            "f1": 0.9474,
+            "support": 18
+          }
+        },
+        "severity": {
+          "low": {
+            "precision": 0.5714,
+            "recall": 0.6222,
+            "f1": 0.5957,
+            "support": 45
+          },
+          "medium": {
+            "precision": 0.4667,
+            "recall": 0.1944,
+            "f1": 0.2745,
+            "support": 36
+          },
+          "high": {
+            "precision": 0.2692,
+            "recall": 0.7778,
+            "f1": 0.4,
+            "support": 9
+          }
+        },
+        "urgency": {
+          "low": {
+            "precision": 0.7229,
+            "recall": 0.9524,
+            "f1": 0.8219,
+            "support": 63
+          },
+          "medium": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "high": {
+            "precision": 0.6667,
+            "recall": 0.1481,
+            "f1": 0.2424,
+            "support": 27
+          }
+        },
+        "frustration": {
+          "low": {
+            "precision": 0.6622,
+            "recall": 0.9074,
+            "f1": 0.7656,
+            "support": 54
+          },
+          "medium": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 18
+          },
+          "high": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 18
+          }
+        }
+      },
+      "confusion": {
+        "product": {
+          "labels": [
+            "Archive",
+            "Data Lakes",
+            "Documents",
+            "Backup",
+            "ILM"
+          ],
+          "matrix": [
+            [
+              15,
+              1,
+              0,
+              0,
+              2
+            ],
+            [
+              4,
+              14,
+              0,
+              0,
+              0
+            ],
+            [
+              7,
+              2,
+              9,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              18,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              18
+            ]
+          ]
+        },
+        "severity": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              28,
+              8,
+              9
+            ],
+            [
+              19,
+              7,
+              10
+            ],
+            [
+              2,
+              0,
+              7
+            ]
+          ]
+        },
+        "urgency": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              60,
+              1,
+              2
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              23,
+              0,
+              4
+            ]
+          ]
+        },
+        "frustration": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              49,
+              4,
+              1
+            ],
+            [
+              18,
+              0,
+              0
+            ],
+            [
+              7,
+              11,
+              0
+            ]
+          ]
+        }
+      }
     },
     {
       "name": "TF-IDF + Regresión Logística",
@@ -103,7 +959,221 @@
       },
       "valid_percent": 100.0,
       "seconds_per_ticket": 0.0002,
-      "missing_predictions": 0
+      "missing_predictions": 0,
+      "per_class": {
+        "product": {
+          "Archive": {
+            "precision": 0.3529,
+            "recall": 0.3333,
+            "f1": 0.3429,
+            "support": 18
+          },
+          "Data Lakes": {
+            "precision": 0.5789,
+            "recall": 0.6111,
+            "f1": 0.5946,
+            "support": 18
+          },
+          "Documents": {
+            "precision": 0.5,
+            "recall": 0.3889,
+            "f1": 0.4375,
+            "support": 18
+          },
+          "Backup": {
+            "precision": 0.36,
+            "recall": 0.5,
+            "f1": 0.4186,
+            "support": 18
+          },
+          "ILM": {
+            "precision": 1.0,
+            "recall": 0.8333,
+            "f1": 0.9091,
+            "support": 18
+          }
+        },
+        "severity": {
+          "low": {
+            "precision": 0.566,
+            "recall": 0.6667,
+            "f1": 0.6122,
+            "support": 45
+          },
+          "medium": {
+            "precision": 0.25,
+            "recall": 0.0278,
+            "f1": 0.05,
+            "support": 36
+          },
+          "high": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 9
+          }
+        },
+        "urgency": {
+          "low": {
+            "precision": 0.7045,
+            "recall": 0.9841,
+            "f1": 0.8212,
+            "support": 63
+          },
+          "medium": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "high": {
+            "precision": 1.0,
+            "recall": 0.037,
+            "f1": 0.0714,
+            "support": 27
+          }
+        },
+        "frustration": {
+          "low": {
+            "precision": 0.5977,
+            "recall": 0.963,
+            "f1": 0.7376,
+            "support": 54
+          },
+          "medium": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 18
+          },
+          "high": {
+            "precision": 0.5,
+            "recall": 0.0556,
+            "f1": 0.1,
+            "support": 18
+          }
+        }
+      },
+      "confusion": {
+        "product": {
+          "labels": [
+            "Archive",
+            "Data Lakes",
+            "Documents",
+            "Backup",
+            "ILM"
+          ],
+          "matrix": [
+            [
+              6,
+              5,
+              1,
+              6,
+              0
+            ],
+            [
+              0,
+              11,
+              2,
+              5,
+              0
+            ],
+            [
+              3,
+              3,
+              7,
+              5,
+              0
+            ],
+            [
+              6,
+              0,
+              3,
+              9,
+              0
+            ],
+            [
+              2,
+              0,
+              1,
+              0,
+              15
+            ]
+          ]
+        },
+        "severity": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              30,
+              3,
+              12
+            ],
+            [
+              14,
+              1,
+              21
+            ],
+            [
+              9,
+              0,
+              0
+            ]
+          ]
+        },
+        "urgency": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              62,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              26,
+              0,
+              1
+            ]
+          ]
+        },
+        "frustration": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              52,
+              1,
+              1
+            ],
+            [
+              18,
+              0,
+              0
+            ],
+            [
+              17,
+              0,
+              1
+            ]
+          ]
+        }
+      }
     },
     {
       "name": "Modelo de referencia",
@@ -121,7 +1191,221 @@
       },
       "valid_percent": 100.0,
       "seconds_per_ticket": 0.0,
-      "missing_predictions": 0
+      "missing_predictions": 0,
+      "per_class": {
+        "product": {
+          "Archive": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "f1": 0.3333,
+            "support": 18
+          },
+          "Data Lakes": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 18
+          },
+          "Documents": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 18
+          },
+          "Backup": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 18
+          },
+          "ILM": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 18
+          }
+        },
+        "severity": {
+          "low": {
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6667,
+            "support": 45
+          },
+          "medium": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 36
+          },
+          "high": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 9
+          }
+        },
+        "urgency": {
+          "low": {
+            "precision": 0.7,
+            "recall": 1.0,
+            "f1": 0.8235,
+            "support": 63
+          },
+          "medium": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "high": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 27
+          }
+        },
+        "frustration": {
+          "low": {
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.75,
+            "support": 54
+          },
+          "medium": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 18
+          },
+          "high": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 18
+          }
+        }
+      },
+      "confusion": {
+        "product": {
+          "labels": [
+            "Archive",
+            "Data Lakes",
+            "Documents",
+            "Backup",
+            "ILM"
+          ],
+          "matrix": [
+            [
+              18,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              18,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              18,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              18,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              18,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "severity": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              45,
+              0,
+              0
+            ],
+            [
+              36,
+              0,
+              0
+            ],
+            [
+              9,
+              0,
+              0
+            ]
+          ]
+        },
+        "urgency": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              63,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              27,
+              0,
+              0
+            ]
+          ]
+        },
+        "frustration": {
+          "labels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "matrix": [
+            [
+              54,
+              0,
+              0
+            ],
+            [
+              18,
+              0,
+              0
+            ],
+            [
+              18,
+              0,
+              0
+            ]
+          ]
+        }
+      }
     }
   ]
 }

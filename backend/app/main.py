@@ -1,5 +1,5 @@
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -7,8 +7,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from .api import metrics, tickets
 from .api import settings as settings_api
-from .api import tickets
 from .config import settings
 from .db.session import SessionLocal, init_db
 from .services import classifier as classifier_service
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     """Prepara la base de datos y ajusta el TF-IDF al arrancar el servicio."""
 
     init_db()
@@ -52,6 +52,7 @@ app.add_middleware(
 )
 
 app.include_router(tickets.router)
+app.include_router(metrics.router)
 app.include_router(settings_api.router)
 
 

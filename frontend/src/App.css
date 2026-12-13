@@ -5,6 +5,11 @@
   overflow: hidden;
 }
 
+/* Una página oculta no se ve aunque su CSS diga display: grid. */
+[hidden] {
+  display: none !important;
+}
+
 .classify-page,
 .inbox-page {
   display: grid;
@@ -657,21 +662,51 @@
 }
 
 /* Pestañas de la cola: Waiting y Triaged. */
-.tabs {
+/* La cola crece con la pantalla: entre 394 px (mockup) y 460 px. */
+.inbox-page {
+  grid-template-columns: clamp(394px, 23vw, 460px) minmax(0, 1fr);
+}
+
+.inbox-page .queue {
   display: flex;
-  gap: 4px;
-  margin: 0 20px 6px;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Solo la lista hace scroll; las pestañas y el resumen se quedan fijos. */
+.queue-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.queue-scroll > .queue-empty,
+.queue-scroll > .queue-error {
+  margin-top: 16px;
+}
+
+/* Pestañas de la cola: dos botones del mismo ancho, como en el mockup. */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 18px 16px 14px;
 }
 
 .tab {
-  padding: 6px 12px;
+  min-height: 44px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 3px;
   background: var(--paper);
   color: var(--ink);
   font: inherit;
-  font-size: 0.9rem;
+  font-weight: 500;
   cursor: pointer;
+}
+
+.tab:hover {
+  border-color: var(--navy);
 }
 
 .tab.active {
@@ -681,9 +716,143 @@
 }
 
 .queue-hint {
-  margin: 0 20px 12px;
-  font-size: 0.8rem;
+  margin: 0;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
   color: var(--muted);
+}
+
+/* Cabecera de cada grupo de prioridad. */
+.inbox-page .queue-group + .queue-group {
+  margin-top: 0;
+}
+
+.inbox-page .queue-group h3.priority-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+  padding: 8px 20px;
+  border-top: 1px solid var(--line);
+  background: #e8eef8;
+  color: var(--ink);
+  font-size: 0.85rem;
+  text-transform: capitalize;
+}
+
+.priority-head > span:last-child {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.mini-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* En el Inbox, el asunto ocupa hasta dos líneas antes de cortarse. */
+.inbox-page .mini-subject {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+.inbox-page .mini-top {
+  align-items: flex-start;
+}
+
+.mini-top .open-pill {
+  flex: none;
+  font-size: 0.75rem;
+}
+
+/* Resumen del agente debajo de la cola. */
+.session {
+  flex: none;
+  margin: 12px 16px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper);
+}
+
+.queue .session h2 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+
+.session dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.session div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.session dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.session dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+/* Barra lateral: contador del Inbox y atajos de teclado. */
+.nav-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nav-count {
+  font-weight: 600;
+}
+
+.shortcuts {
+  margin: 16px 0 0;
+  padding: 14px 10px 0;
+  border-top: 1px solid rgb(255 255 255 / 20%);
+  font-size: 0.85rem;
+  color: #c9d5f2;
+}
+
+.shortcuts h2 {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--paper);
+}
+
+.shortcuts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shortcuts li + li {
+  margin-top: 4px;
+}
+
+.shortcuts kbd {
+  margin-right: 4px;
+  padding: 0 5px;
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 3px;
+  color: var(--paper);
+  font: inherit;
 }
 
 .queue-error {
@@ -699,7 +868,7 @@
 
 .welcome {
   width: 100%;
-  max-width: 680px;
+  max-width: 1000px;
 }
 
 /* La línea con los colores de Syntax encima del saludo. */
@@ -904,8 +1073,8 @@
 }
 
 /* Ticket abierto en el Inbox: centrado, con la tarjeta a todo el ancho. */
-.inbox-page .desk > section {
-  max-width: 1000px;
+.inbox-page .ticket-view {
+  max-width: 960px;
   margin: 0 auto;
 }
 
@@ -1007,7 +1176,8 @@
     padding: 0 12px 0 0;
   }
 
-  .sidebar-foot {
+  .sidebar-foot,
+  .shortcuts {
     display: none;
   }
 

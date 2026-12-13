@@ -19,7 +19,7 @@ const TABS: { id: TicketStatus; label: string }[] = [
 ]
 
 /** Cuántas decisiones recientes se muestran debajo de la tarjeta. */
-const RECENT_DECISIONS = 3
+const RECENT_DECISIONS = 4
 
 /** Saludo según la hora del día. */
 function greeting(now: Date): string {
@@ -60,8 +60,15 @@ function ago(date: string): string {
   return minutes < 1 ? 'just now' : `${formatWait(minutes)} ago`
 }
 
+type InboxPageProps = {
+  /** Oculta la página sin perder su estado (al ir a otra pantalla). */
+  hidden?: boolean
+  /** Avisa de cuántos tickets esperan, para el contador de la barra lateral. */
+  onWaitingChange?: (count: number) => void
+}
+
 /** Inbox (T-2.5): la cola de tickets ya clasificados y el ticket abierto. */
-export function InboxPage() {
+export function InboxPage({ hidden = false, onWaitingChange }: InboxPageProps) {
   const [tab, setTab] = useState<TicketStatus>('waiting')
   const [waiting, setWaiting] = useState<Ticket[]>([])
   const [triaged, setTriaged] = useState<Ticket[]>([])
@@ -71,6 +78,8 @@ export function InboxPage() {
   const [actionError, setActionError] = useState<string | null>(null)
   /** El último ticket enrutado, para el aviso verde. */
   const [lastRouted, setLastRouted] = useState<Ticket | null>(null)
+  /** Cuándo abrió el agente la app: "Your session" cuenta desde aquí. */
+  const [sessionStart] = useState(() => Date.now())
 
   // Al abrir la página, pide las dos colas a la API a la vez.
   useEffect(() => {
@@ -92,6 +101,11 @@ export function InboxPage() {
       ignore = true
     }
   }, [])
+
+  // El contador de la barra lateral sigue a la cola.
+  useEffect(() => {
+    if (!loading) onWaitingChange?.(waiting.length)
+  }, [loading, waiting.length, onWaitingChange])
 
   /**
    * Guarda la decisión del agente (PATCH) y mueve el ticket a Triaged con lo
@@ -121,6 +135,10 @@ export function InboxPage() {
   const firstUp = waiting[0]
   const nextUp = waiting.find((t) => t.id !== selectedId)
   const recent = triaged.slice(0, RECENT_DECISIONS)
+  const session = triaged.filter(
+    (t) => t.reviewed_at !== null && Date.parse(t.reviewed_at) >= sessionStart,
+  )
+  const unchanged = session.filter((t) => t.decision === 'confirmed').length
   const highPriority = waiting.filter((t) => t.priority === 'high').length
   const oldest = Math.max(
     0,
@@ -128,7 +146,7 @@ export function InboxPage() {
   )
 
   return (
-    <div className="inbox-page">
+    <div className="inbox-page" hidden={hidden}>
       <section className="queue" aria-label="Ticket queue">
         <div className="tabs" role="tablist" aria-label="Queue">
           {TABS.map((item) => (
@@ -149,24 +167,48 @@ export function InboxPage() {
           Priority first, then the one waiting longest
         </p>
 
-        {loading ? (
-          <p className="queue-empty">Loading the queue…</p>
-        ) : error ? (
-          <p className="error queue-error" role="alert">
-            {error}
-          </p>
-        ) : tickets.length === 0 ? (
-          <p className="queue-empty">
-            {tab === 'waiting'
-              ? 'All caught up. No tickets waiting.'
-              : 'No tickets triaged yet.'}
-          </p>
-        ) : (
-          <QueueList
-            tickets={tickets}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
+        <div className="queue-scroll">
+          {loading ? (
+            <p className="queue-empty">Loading the queue…</p>
+          ) : error ? (
+            <p className="error queue-error" role="alert">
+              {error}
+            </p>
+          ) : tickets.length === 0 ? (
+            <p className="queue-empty">
+              {tab === 'waiting'
+                ? 'All caught up. No tickets waiting.'
+                : 'No tickets triaged yet.'}
+            </p>
+          ) : (
+            <QueueList
+              tickets={tickets}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />
+          )}
+        </div>
+
+        {(selected || session.length > 0) && (
+          <section className="session" aria-labelledby="session-title">
+            <h2 id="session-title">Your session today</h2>
+            <dl>
+              <div>
+                <dt>triaged</dt>
+                <dd>{session.length}</dd>
+              </div>
+              <div>
+                <dt>confirmed unchanged</dt>
+                <dd>
+                  {unchanged} of {session.length}
+                </dd>
+              </div>
+              <div>
+                <dt>corrected</dt>
+                <dd>{session.length - unchanged}</dd>
+              </div>
+            </dl>
+          </section>
         )}
       </section>
 

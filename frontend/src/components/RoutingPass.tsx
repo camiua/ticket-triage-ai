@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { modelLabel } from '../api/models'
 import { PRODUCTS, productCode } from '../api/products'
 import { LEVELS, type Review, type Routing } from '../api/review'
 import type { Classification, ClassifyRequest, Level } from '../api/types'
+import { isButtonTarget, isPlainKey, isTypingTarget } from '../keyboard'
 import { LevelMeter } from './LevelMeter'
 
 type Props = {
@@ -11,6 +12,14 @@ type Props = {
   review: Review
   onConfirm: () => void
   onCorrect: (values: Routing) => void
+  /** Última línea de la tarjeta; si no se pasa, el modelo y el tiempo. */
+  meta?: string
+  /** Equipo de destino ("Support team"); si no se pasa, el asunto. */
+  destination?: string
+  /** Nivel del talón; si no se pasa, la severidad. */
+  stub?: { label: string; level: Level }
+  /** Muestra las teclas de los atajos y las activa: ↵ confirma, E corrige, Esc cancela. */
+  shortcuts?: boolean
 }
 
 const FIELDS = [
@@ -29,6 +38,10 @@ export function RoutingPass({
   review,
   onConfirm,
   onCorrect,
+  meta,
+  destination,
+  stub,
+  shortcuts = false,
 }: Props) {
   const suggested: Routing = {
     product: result.product,
@@ -52,6 +65,33 @@ export function RoutingPass({
     setEditing(false)
   }
 
+  // Atajos de la tarjeta (solo si se activan, como en el Inbox).
+  useEffect(() => {
+    if (!shortcuts) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (!isPlainKey(event)) return
+      if (editing) {
+        if (event.key === 'Escape') setEditing(false)
+        return
+      }
+      if (isTypingTarget(event.target)) return
+      if (
+        event.key === 'Enter' &&
+        review.status === 'pending' &&
+        !isButtonTarget(event.target)
+      ) {
+        event.preventDefault()
+        onConfirm()
+      } else if (event.key === 'e' || event.key === 'E') {
+        event.preventDefault()
+        setDraft(final)
+        setEditing(true)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [shortcuts, editing, review.status, onConfirm, final])
+
   return (
     <section className="pass" aria-live="polite" aria-label="Triage suggestion">
       <div className="pass-main">
@@ -72,7 +112,11 @@ export function RoutingPass({
         ) : (
           <p className="pass-product">{final.product}</p>
         )}
-        <p className="pass-subject">“{request.subject}”</p>
+        {destination ? (
+          <p className="pass-destination">→ {destination}</p>
+        ) : (
+          <p className="pass-subject">“{request.subject}”</p>
+        )}
 
         <dl className="pass-levels">
           {FIELDS.map(({ key, label }) => (
@@ -100,16 +144,19 @@ export function RoutingPass({
         </dl>
 
         <p className="pass-meta">
-          {review.status === 'corrected'
-            ? `Corrected by the agent. ${model} suggested ${result.product}, ${result.severity} severity.`
-            : `Via ${model} in ${result.seconds < 0.1 ? 'under 0.1' : result.seconds.toFixed(1)} s · Team: ${result.team}`}
+          {meta ??
+            (review.status === 'corrected'
+              ? `Corrected by the agent. ${model} suggested ${result.product}, ${result.severity} severity.`
+              : `Via ${model} in ${result.seconds < 0.1 ? 'under 0.1' : result.seconds.toFixed(1)} s · Team: ${result.team}`)}
         </p>
       </div>
 
       <div className="pass-stub">
         <span className="stub-code">{code}</span>
-        <span className="stub-label">Severity</span>
-        <LevelMeter level={editing ? draft.severity : final.severity} />
+        <span className="stub-label">{stub?.label ?? 'Severity'}</span>
+        <LevelMeter
+          level={stub?.level ?? (editing ? draft.severity : final.severity)}
+        />
 
         <div className="stub-actions">
           {editing ? (
@@ -133,6 +180,7 @@ export function RoutingPass({
                 onClick={onConfirm}
               >
                 Confirm route
+                {shortcuts && <kbd aria-hidden="true">↵</kbd>}
               </button>
               <button
                 type="button"
@@ -140,6 +188,7 @@ export function RoutingPass({
                 onClick={startEditing}
               >
                 Correct
+                {shortcuts && <kbd aria-hidden="true">E</kbd>}
               </button>
             </>
           ) : (

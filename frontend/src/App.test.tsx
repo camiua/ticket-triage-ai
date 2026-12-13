@@ -1,106 +1,61 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
+import { makeTicket, mockQueue } from './test/tickets'
 
-/** Sustituye la API real por una respuesta fija (no hace falta el backend). */
-function mockApi(status: number, body: unknown) {
-  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(JSON.stringify(body), {
-      status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
-  )
-}
-
-const BACKUP = {
-  product: 'Backup',
-  severity: 'high',
-  urgency: 'high',
-  frustration: 'medium',
-  team: 'Support',
-}
-
-describe('Ticket form', () => {
-  it('keeps the button disabled until the ticket is long enough', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-    const button = screen.getByRole('button', { name: 'Classify ticket' })
-
-    await user.type(screen.getByLabelText('Subject'), 'Hi')
-    expect(button).toBeDisabled()
-
-    await user.type(screen.getByLabelText('Subject'), ' there')
-    await user.type(
-      screen.getByLabelText('Description'),
-      'The backup did not run.',
-    )
-    expect(button).toBeEnabled()
+describe('Navigation', () => {
+  // El Inbox pide la cola al abrirse: le damos una API falsa sin tickets.
+  beforeEach(() => {
+    mockQueue([])
   })
 
-  it('fills the form with an example ticket', async () => {
-    const user = userEvent.setup()
+  it('opens the inbox first', () => {
     render(<App />)
 
-    await user.click(screen.getByRole('button', { name: 'Backup' }))
-
-    expect(screen.getByLabelText('Subject')).toHaveValue(
-      'Nightly backup to AWS failed again',
+    expect(screen.getByRole('button', { name: 'Inbox' })).toHaveAttribute(
+      'aria-current',
+      'page',
     )
   })
-})
 
-describe('Classification', () => {
-  it('sends the ticket with the chosen classifier and shows the result', async () => {
-    const fetch = mockApi(200, BACKUP)
-    const user = userEvent.setup()
+  it('shows how many tickets are waiting in the sidebar', async () => {
+    mockQueue([makeTicket({ id: 'T-0001' }), makeTicket({ id: 'T-0002' })])
     render(<App />)
 
-    await user.click(screen.getByRole('button', { name: 'Backup' }))
-    await user.click(screen.getByRole('radio', { name: /TF-IDF/ }))
-    await user.click(screen.getByRole('button', { name: 'Classify ticket' }))
-
-    const [url, options] = fetch.mock.calls[0]
-    expect(url).toBe('/api/tickets/classify')
-    expect(JSON.parse(String(options?.body))).toMatchObject({
-      classifier: 'tfidf',
-    })
-    const pass = await screen.findByRole('region', {
-      name: 'Triage suggestion',
-    })
-    expect(within(pass).getByText('Backup')).toBeInTheDocument()
-    expect(within(pass).getByText('BKP')).toBeInTheDocument()
-    expect(within(pass).getByText(/Team: Support/)).toBeInTheDocument()
     expect(
-      within(pass).getByText('Waiting for agent review'),
+      await screen.findByRole('button', { name: /^Inbox\s*2$/ }),
     ).toBeInTheDocument()
   })
 
-  it('records the agent confirmation', async () => {
-    mockApi(200, BACKUP)
+  it('keeps the open ticket when the agent comes back to the inbox', async () => {
+    mockQueue([makeTicket({ subject: 'Archive job stopped' })])
     const user = userEvent.setup()
     render(<App />)
 
-    await user.click(screen.getByRole('button', { name: 'Backup' }))
-    await user.click(screen.getByRole('button', { name: 'Classify ticket' }))
     await user.click(
-      await screen.findByRole('button', { name: 'Confirm route' }),
+      await screen.findByRole('button', { name: /Start with the most urgent/ }),
     )
+    await user.click(screen.getByRole('button', { name: 'My activity' }))
+    await user.click(screen.getByRole('button', { name: /^Inbox/ }))
 
-    expect(screen.getByText('Confirmed by the agent')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Archive job stopped' }),
+    ).toBeInTheDocument()
   })
 
-  it('explains what to do when a model is not available', async () => {
-    mockApi(503, { detail: 'El servicio de respuestas no está disponible.' })
+  it('changes page from the sidebar', async () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.click(screen.getByRole('button', { name: 'Backup' }))
-    await user.click(screen.getByRole('radio', { name: /Qwen/ }))
-    await user.click(screen.getByRole('button', { name: 'Classify ticket' }))
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This model is not available right now',
+    expect(
+      screen.getByRole('heading', { name: 'Settings' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute(
+      'aria-current',
+      'page',
     )
   })
 })

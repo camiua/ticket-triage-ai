@@ -26,7 +26,8 @@
 .queue,
 .desk,
 .page-placeholder,
-.models-page {
+.models-page,
+.activity-page {
   overflow-y: auto;
 }
 
@@ -1567,6 +1568,185 @@
   font: inherit;
   font-weight: 500;
   cursor: pointer;
+}
+
+/* My activity (T-3.5): el día del agente. */
+.activity-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 40px 40px;
+}
+
+.activity-title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+}
+
+.activity-date {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.right-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 32px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--mist);
+  color: var(--muted);
+}
+
+.right-now strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.right-now .big {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.right-now .late,
+.activity-stats .late {
+  color: #b45309;
+}
+
+.right-now .link-button {
+  margin-left: auto;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.activity-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.activity-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.activity-stats dt {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.activity-stats dd {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--navy);
+}
+
+.activity-stats .good {
+  color: #1e6b2f;
+}
+
+.activity-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+.activity-empty {
+  padding: 32px;
+  border: 1px dashed var(--line);
+  border-radius: 3px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.activity-empty h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+
+/* Barras hechas con HTML: nombre, barra proporcional y valor. */
+.bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 70px;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.9rem;
+}
+
+.bar-track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--mist);
+  overflow: hidden;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--navy);
+}
+
+.bar-fill.kept {
+  background: var(--cyan);
+}
+
+.bar-fill.priority-high {
+  background: var(--navy);
+}
+
+.bar-fill.priority-medium {
+  background: var(--cyan);
+}
+
+.bar-fill.priority-low {
+  background: var(--green);
+}
+
+.bar-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-weight: 600;
+}
+
+.bar-note {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
 }
 
 @media (max-width: 1000px) {

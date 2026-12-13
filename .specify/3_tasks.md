@@ -2,7 +2,7 @@
 
 Cada tarea se convierte en una issue de GitHub con el mismo ID en el título. **Hecho** = criterio verificable, no "creo que funciona". **Conceptos** = lo que hay que tener claro antes de implementar la tarea.
 
-> **Estado:** v2.1 · aprobado (26/11/2026). El calendario es provisional hasta confirmar las horas de fin de semana (P-8, 27/11).
+> **Estado:** v2.2 · aprobado (13/12/2026). Reajuste tras el ensayo del 10/12 (ver "Reajuste del 13/12").
 
 Leyenda: 🟢 Nivel 1 · 🟡 Nivel 2 · 🟠 Nivel 3 · 🔐 Seguridad · ⚪ Soporte
 
@@ -189,13 +189,19 @@ Hecho: la API y la interfaz muestran el equipo de la tabla para cada producto, y
 `services/similarity.py` con embeddings (D-9) y `POST /api/tickets/similar`. Ajustar `SIMILARITY_THRESHOLD` con un pequeño conjunto de pares etiquetados a mano. Frontend: mostrar los similares.
 Conceptos: embeddings, similitud coseno, umbral.
 Hecho: la ruta responde según el Contrato C, el umbral elegido y su precisión están anotados en `ml/experiments.md`, y la interfaz muestra los similares.
+⏭️ **Pasa a próximos pasos** (reajuste del 13/12).
 
-**T-2.4 · Panel de calidad del modelo** 🟡 · 5/12 · dep: T-1.GATE
-`GET /api/metrics` (Contrato C) y página del panel con Nivo: barras de precision, recall y F1 de cada campo por valor, matriz de confusión de cada campo como mapa de calor y la tabla comparativa de los cuatro enfoques.
-Conceptos: métricas por clase, Nivo, visualización de datos.
+**T-2.4 · Panel de calidad del modelo (Model quality)** 🟡 · 14/12 · dep: T-1.GATE
+`GET /api/metrics` (Contrato C) con las comparativas de validation y del test manual. Página Model quality con Nivo, en una sola pantalla: gráfico de calidad frente a velocidad (F1 medio y segundos por ticket, eje en escala logarítmica), resultado del test final, tabla comparativa de los enfoques, matriz de confusión de cada campo como mapa de calor (selector de campo y de conjunto) y barras de precision, recall y F1 por valor. Incluye el acceso al formulario de T-1.12 ("Try a ticket with each model").
+Conceptos: métricas por clase, matriz de confusión, escala logarítmica, Nivo, visualización de datos.
 Hecho: el panel muestra las métricas del enfoque elegido y la comparativa, y coinciden con `ml/experiments.md`.
 
-**T-2.GATE · Nivel 2 · Ampliación** 🟡 · 5/12 · dep: T-2.1 a T-2.4
+**T-2.5 · Inbox** 🟡 · 14/12 · dep: T-2.1, T-2.2
+Backend (PR #88): rutas de tickets del Contrato C, prioridad y orden de la cola (Contrato D) y tickets de demo al arrancar con la base de datos vacía. Frontend: pantalla de bienvenida al abrir la app, cola con las pestañas *Waiting* y *Triaged*, aviso de espera en naranja, tarjeta del ticket con la sugerencia y el equipo, **Confirm** (↵) y **Correct** (E), aviso del ticket anterior, siguiente en la cola y decisiones recientes editables. Con la cola vacía: "All caught up".
+Conceptos: estado en React, llamadas a la API, atajos de teclado, revisión humana (D-17).
+Hecho: al abrir la app se ve la cola ordenada según el Contrato D; confirmar o corregir un ticket lo pasa a *Triaged* con la decisión guardada en la base de datos; tests en verde.
+
+**T-2.GATE · Nivel 2 · Ampliación** 🟡 · 5/12 · dep: T-2.1, T-2.2, T-2.4, T-2.5
 Conceptos: —
 Hecho: gate de la spec §1.2 cumplido, desplegado, PR `develop` → `main` fusionado, tag `v2-ampliacion` y release. `docs/learnings.md` actualizado.
 
@@ -207,33 +213,36 @@ Hecho: gate de la spec §1.2 cumplido, desplegado, PR `develop` → `main` fusio
 `classify` devuelve la confianza de cada campo y `needs_review` (D-10). Ajustar `CONFIDENCE_THRESHOLD` con el conjunto de validación. Frontend: aviso visible de "revisar con prioridad". Si el enfoque elegido es un LLM, aplicar lo decidido en P-12.
 Conceptos: probabilidades de un clasificador, umbral, compromiso entre errores y revisión.
 Hecho: el umbral y el % de errores que quedan marcados están anotados en `ml/experiments.md`; tests en verde.
+⏭️ **Pasa a próximos pasos** (reajuste del 13/12).
 
-**T-3.2 · Cliente del LLM** 🟠 · 6/12 · dep: T-2.GATE
-`services/llm.py`: único cliente del LLM en el backend, con proveedor configurable (D-12), tiempo máximo y error 503 (Contrato C). Si se creó en T-1.11 porque ganó un enfoque LLM, aquí solo se completa el manejo de errores.
-Conceptos: cliente HTTP, configuración, *timeouts*, manejo de errores.
-Hecho: funciona con el proveedor del `.env` y, si el LLM no responde, la API devuelve 503; tests en verde.
+**T-3.2 · Cliente del LLM y selector de modelo (Settings)** 🟠 · 14/12 · dep: T-2.GATE
+Backend: `services/llm.py`, único cliente del LLM, con proveedor configurable (D-12), tiempo máximo y error 503 (Contrato C). `GET` y `PUT /api/settings`; si el modelo elegido falla y el respaldo está activo, se clasifica con TF-IDF (Contrato D). Frontend: página Settings con el selector de modelo (Groq · Qwen · TF-IDF, desactivando los que no estén disponibles) y el interruptor de respaldo; estado del modelo en la barra lateral ("online" o "backup mode" en naranja) (D-23).
+Conceptos: cliente HTTP, configuración, *timeouts*, manejo de errores, respaldo.
+Hecho: el modelo elegido en Settings clasifica los tickets nuevos; si falla, se clasifica con TF-IDF y la barra lateral lo indica; tests en verde.
 
 **T-3.3 · Respuesta sugerida** 🟠 · 7/12 · dep: T-3.2
 `POST /api/tickets/suggest-reply` y su vista en el frontend. Banco de pruebas fijo de tickets y prompt, revisado con el checklist de §1.5 (idioma, tono, no inventa datos).
 Conceptos: diseño de prompts, evaluación de IA generativa.
 Hecho: la interfaz muestra el borrador de respuesta y los resultados del banco de pruebas están anotados.
+⏳ **Solo si hay tiempo** antes del código congelado (14/12); si no, pasa a próximos pasos.
 
 **T-3.4 · Estadísticas** 🟠 · 8/12 · dep: T-2.1
 `services/stats.py` con consultas SQL con parámetros (D-14) y `GET /api/stats`. Al arrancar, si la base de datos está vacía, se cargan tickets de ejemplo del dataset.
 Conceptos: SQL (`SELECT`, `GROUP BY`, `COUNT`), consultas parametrizadas, inyección SQL.
 Hecho: la ruta devuelve el volumen por producto, severidad, urgencia y frustración, y el dataset de ejemplo se carga al arrancar con la base de datos vacía; tests en verde.
+⏭️ **Pasa a próximos pasos**: sustituida por My activity (D-22).
 
-**T-3.5 · Cuadro de mando** 🟠 · 8/12 · dep: T-3.4
-Página con gráficos de Nivo del volumen por producto, severidad, urgencia y frustración.
-Conceptos: dashboards, Nivo.
-Hecho: el cuadro de mando muestra los datos de `GET /api/stats`.
+**T-3.5 · My activity (cuadro de mando del agente)** 🟠 · 14/12 · dep: T-2.5
+Página con el día del agente: tickets en espera y el más antiguo, tickets triados, % confirmados sin cambios, % de sugerencias aceptadas por campo y volumen triado por producto y por prioridad. Se calcula en el frontend a partir de `GET /api/tickets` (D-22).
+Conceptos: dashboards, datos derivados en el frontend, Nivo.
+Hecho: My activity muestra los datos de los tickets de la base de datos y cambia al triar un ticket.
 
-**T-3.6 · Despliegue final** 🟠 · 9/12 · dep: T-3.1 a T-3.5
+**T-3.6 · Despliegue final** 🟠 · 14/12 · dep: T-3.2, T-3.5 (y T-3.3 si se hace)
 Desplegar con el LLM en la nube como proveedor (R-3). Comprobar toda la aplicación en la URL pública.
 Conceptos: despliegue completo, variables de entorno en producción.
 Hecho: las funcionalidades de los tres niveles funcionan en la versión desplegada.
 
-**T-3.GATE · Nivel 3 · Avanzado** 🟠 · 9/12 · dep: T-3.1 a T-3.6
+**T-3.GATE · Nivel 3 · Avanzado** 🟠 · 14/12 · dep: T-3.2, T-3.5, T-3.6 (y T-3.3 si se hace)
 Conceptos: —
 Hecho: gate de la spec §1.2 cumplido, PR `develop` → `main` fusionado, tag `v3-avanzado` y release. `docs/learnings.md` actualizado.
 
@@ -251,10 +260,10 @@ README completo (qué es, arquitectura, cómo arrancarlo, resultados del modelo,
 Conceptos: —
 Hecho: README revisado por todo el equipo.
 
-**T-4.3 · Código congelado y entrega** ⚪ · 9/12 · dep: T-4.2
+**T-4.3 · Código congelado y entrega** ⚪ · 14/12 · dep: T-4.2
 Tag `v1.0` y release. A partir de aquí no se modifica el código.
 Conceptos: —
-Hecho: release `v1.0` publicada el 9/12 y entrega realizada según las condiciones de Factoría F5.
+Hecho: release `v1.0` publicada el 14/12 y entrega realizada según las condiciones de Factoría F5.
 
 **T-4.4 · Presentación de ensayo ante Factoría F5** ⚪ · 10/12 (mañana, presencial) · dep: T-4.1, T-4.3
 Presentación y demo en directo. Anotar los comentarios recibidos. Abrir la demo desplegada unos minutos antes para que el servidor esté despierto (R-10).
@@ -266,8 +275,8 @@ Grabar la demo completa como plan B por si algo falla en directo.
 Conceptos: —
 Hecho: vídeo guardado y probado.
 
-**T-4.6 · Mejoras de la presentación** ⚪ · 11/12 – 12/12 · dep: T-4.4
-Aplicar a la presentación los comentarios de Factoría F5. Solo se modifica la presentación, no el código.
+**T-4.6 · Mejoras de la presentación** ⚪ · 11/12 – 14/12 · dep: T-4.4
+Aplicar a la presentación los comentarios de Factoría F5 del ensayo.
 Conceptos: —
 Hecho: presentación actualizada y revisada por todo el equipo.
 
@@ -344,3 +353,14 @@ Tras la reunión con Syntax del 25/11 cambian los campos a predecir y se añade 
 - Se adaptan T-1.2 a T-1.7, T-1.11 a T-1.13, T-2.2, T-2.4, T-3.1, T-3.2, T-3.4, T-3.5 y T-3.6 a los nuevos campos.
 - Lo que se pierde: ningún nivel del briefing. Aumenta el riesgo de tiempo del nivel 1 (R-5).
 - Idiomas (spec v2.1): los tickets de Syntax llegan en inglés y el equipo trabaja en inglés y en español (D-18); la interfaz pasa a inglés (D-19). Se fijan las cantidades de T-1.2 y T-1.3. No cambia el calendario.
+
+### Reajuste del 13/12
+
+Tras el ensayo del 10/12 (pedían una demo más realista y explicar mejor la elección del modelo) y la reunión con Sergio del 11/12 (spec v2.3):
+
+- El código congelado pasa del 9/12 al **14/12**.
+- **Nueva tarea:** T-2.5 · Inbox (D-21). Recoge el backend del PR #88.
+- **Reescritas:** T-2.4 (Model quality, una sola pantalla), T-3.2 (añade el selector de modelo, D-23) y T-3.5 (My activity, D-22).
+- **Pasan a próximos pasos:** T-2.3 (similares), T-3.1 (confianza) y T-3.4 (`/api/stats`). T-3.3 (respuesta sugerida), solo si hay tiempo.
+- Reparto: Camila, frontend de T-2.5, T-2.4 y T-3.5; Naimireth, T-3.2 completa.
+- Lo que se pierde del briefing: duplicados (nivel 2) e indicador de confianza (nivel 3), documentados en la spec §1.6 y §1.7.

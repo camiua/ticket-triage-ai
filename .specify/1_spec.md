@@ -4,7 +4,7 @@
 
 Fuente de verdad del diseño. Si algo de aquí cambia, se actualiza este archivo antes de tocar código. El progreso vive en GitHub Issues y en el tablero, no aquí.
 
-> **Estado:** v2.2 · aprobada con pendientes (08/12/2026). Incorpora lo acordado en la reunión con Syntax del 25/11, la decisión sobre los idiomas (D-18, D-19) y la elección del enfoque por defecto tras la comparativa (D-20). Las decisiones pendientes (§1.9) se completan sin cambiar lo ya aprobado.
+> **Estado:** v2.3 · aprobada con pendientes (13/12/2026). Incorpora lo acordado en la reunión con Syntax del 25/11, la decisión sobre los idiomas (D-18, D-19), la elección del enfoque por defecto (D-20) y el reajuste tras el ensayo del 10/12: Inbox como flujo principal, selector de modelo y nuevo alcance de los niveles 2 y 3 (D-21 a D-23). Las decisiones pendientes (§1.9) se completan sin cambiar lo ya aprobado.
 
 ---
 
@@ -18,7 +18,7 @@ Por indicación de Syntax (reunión del 25/11), el proyecto **compara varios mod
 
 **Alcance comprometido:** los tres niveles del briefing completos (Base, Ampliación y Avanzado), con Docker y despliegue público.
 
-**Código congelado:** miércoles 9/12/2026. **Entrega y presentación de ensayo ante Factoría F5:** jueves 10/12/2026 por la mañana (presencial). **Presentación final:** martes 15/12/2026 (presencial). Del 10 al 15/12 no se modifica el código: solo la presentación, el vídeo de la demo y el ensayo.
+**Código congelado:** lunes 14/12/2026 (antes 9/12; se amplía tras el ensayo del 10/12). **Entrega y presentación de ensayo ante Factoría F5:** jueves 10/12/2026 por la mañana (presencial). **Presentación final:** martes 15/12/2026 (presencial). Del 14 al 15/12 no se modifica el código: solo la presentación, el vídeo de la demo y el ensayo.
 
 **Ámbito:**
 
@@ -40,8 +40,8 @@ Por indicación de Syntax (reunión del 25/11), el proyecto **compara varios mod
 | Nivel | Qué añade | Gate | Tag | Milestone |
 |---|---|---|---|---|
 | 🟢 **1 · Base** | Dataset de tickets etiquetado con producto, severidad, urgencia y frustración · **comparativa de cuatro enfoques** (dos modelos de ML entrenados, un LLM local y un LLM en la nube) sobre validation · elección del mejor enfoque y su medición en el test manual · interfaz mínima para escribir un ticket y ver la predicción | Desde el frontend se escribe un ticket y la API devuelve los cuatro campos con el enfoque elegido · tabla comparativa registrada · primera versión desplegada | `v1-base` | Se fija en `3_tasks.md` |
-| 🟡 **2 · Ampliación** | Enrutado al equipo mediante una tabla configurable · detección de duplicados e incidencias ya conocidas · panel con la calidad del modelo por campo y por valor | La API devuelve el equipo y los tickets similares · el panel muestra precision, recall y F1 de cada campo | `v2-ampliacion` | Se fija en `3_tasks.md` |
-| 🟠 **3 · Avanzado** | Respuesta sugerida con un LLM · cuadro de mando con estadísticas (volumen por producto, severidad, urgencia y frustración) · indicador de confianza que señala los casos dudosos para revisión prioritaria | La API devuelve un borrador de respuesta y la confianza · los casos por debajo del umbral se marcan "revisar con prioridad" · el cuadro de mando muestra las estadísticas | `v3-avanzado` | Se fija en `3_tasks.md` |
+| 🟡 **2 · Ampliación** | Enrutado al equipo mediante una tabla configurable · **Inbox**: cola de tickets clasificados al llegar, que el agente confirma o corrige (D-21) · panel con la calidad del modelo por campo y por valor | La cola muestra los tickets con su equipo y la decisión del agente se guarda · el panel muestra precision, recall y F1 de cada campo | `v2-ampliacion` | Se fija en `3_tasks.md` |
+| 🟠 **3 · Avanzado** | **Selector de modelo** con respaldo TF-IDF (D-23) · cuadro de mando del agente, **My activity** (D-22) · respuesta sugerida con un LLM, si hay tiempo | El responsable elige el modelo y, si falla, se clasifica con TF-IDF · My activity muestra el volumen por producto y prioridad | `v3-avanzado` | Se fija en `3_tasks.md` |
 
 ---
 
@@ -69,6 +69,9 @@ Por indicación de Syntax (reunión del 25/11), el proyecto **compara varios mod
 | D-18 | TriageAI trabaja con tickets en **inglés y en español**, con más peso del inglés en el dataset (Contrato A) | Los tickets de Syntax llegan en inglés (25/11); su sistema actual también admite consultas en español, y cubrir los dos idiomas hace la herramienta más útil |
 | D-19 | La **interfaz** y los **valores de las etiquetas** (`low` · `medium` · `high`) están en **inglés**. La documentación, los commits, las issues y la presentación siguen en español | Coherente con los tickets y las respuestas sugeridas, que están mayoritariamente en inglés; más cercana al trabajo diario de Syntax |
 | D-20 | **Enfoque por defecto: LLM en la nube, Groq `openai/gpt-oss-20b`**. Alternativa local: `qwen2.5:3b` con Ollama. Los demás enfoques se pueden elegir en la aplicación para comparar | Mayor F1 macro medio en validation (0,61, frente a 0,56 de qwen) y el LLM más rápido (4,2 s/ticket frente a 24); en el test manual, 0,75 frente a 0,49. En la versión desplegada no hay Ollama. Qwen se mantiene para cuando los tickets no puedan salir de la empresa. Comparativa completa en `ml/experiments.md` (T-1.10) |
+| D-21 | El flujo principal es un **Inbox**: los tickets se clasifican al llegar y esperan en una cola ordenada por prioridad y, entre iguales, por tiempo de espera. El agente confirma la sugerencia o la corrige. Un solo agente, sin login | Comentarios del ensayo del 10/12: la demo debía ser más realista. Así trabaja un equipo de soporte; aplica la revisión humana siempre (D-17) |
+| D-22 | **My activity** sustituye al cuadro de mando con `GET /api/stats`: muestra el día del agente (tickets triados, % confirmados sin cambios, volumen por producto y por prioridad) y se calcula en el frontend a partir de `GET /api/tickets`. `GET /api/stats` y las consultas en SQL (D-14) pasan a próximos pasos | Con un solo agente y pocos tickets, una ruta de estadísticas no aporta nada para la demo; libera tiempo para el Inbox antes del código congelado. Cubre el "cuadro de mando con estadísticas (volumen por categoría, prioridad y equipo)" del briefing |
+| D-23 | **Selector de modelo** en Settings: Groq, Qwen o TF-IDF, y un interruptor de respaldo. Si el modelo elegido falla y el respaldo está activo, el ticket se clasifica con TF-IDF y la barra lateral lo indica en naranja ("backup mode") | Propuesta de Sergio (Syntax) del 11/12. Completa D-12 y D-20: el cambio de modelo se hace desde la aplicación, no solo desde el `.env` |
 
 ---
 
@@ -129,12 +132,19 @@ Base: `/api`. Formato: JSON.
 |---|---|---|---|
 | `GET /api/health` | 🟢 | — | `{ "status": "ok" }` |
 | `POST /api/tickets/classify` | 🟢 🟡 🟠 | `{ "subject": str, "description": str }` | `{ "product": str, "severity": str, "urgency": str, "frustration": str, "team": str, "confidence": { "product": float, "severity": float, "urgency": float, "frustration": float }, "needs_review": bool }` |
+| `GET /api/tickets?status=waiting\|triaged` | 🟡 | — | Lista de tickets del estado pedido, ordenada por prioridad y, entre iguales, por `received_at` ascendente |
+| `POST /api/tickets` | 🟡 | `{ "subject": str, "description": str }` | El ticket creado (201), ya clasificado con el modelo activo |
+| `PATCH /api/tickets/{id}` | 🟡 | `{ "decision": "confirmed" }` o `{ "decision": "corrected", "product", "severity", "urgency", "frustration" }` | El ticket triado |
 | `POST /api/tickets/similar` | 🟡 | `{ "subject": str, "description": str, "top_k": int = 3 }` | `{ "results": [ { "id": str, "subject": str, "similarity": float } ] }` |
-| `GET /api/metrics` | 🟡 | — | Métricas de cada campo por valor: `precision`, `recall`, `f1`, `support` |
+| `GET /api/metrics` | 🟡 | — | `{ "validation": {…}, "manual_test": {…} }`: por enfoque, F1 de cada campo, F1 medio, segundos por ticket, métricas por valor (`precision`, `recall`, `f1`, `support`) y matriz de confusión de cada campo |
+| `GET /api/settings` | 🟠 | — | `{ "classifier": str, "fallback_to_tfidf": bool, "available": { "groq": bool, "qwen": bool, "tfidf": bool } }` |
+| `PUT /api/settings` | 🟠 | `{ "classifier": "groq" \| "qwen" \| "tfidf", "fallback_to_tfidf": bool }` | Los ajustes guardados |
 | `POST /api/tickets/suggest-reply` | 🟠 | `{ "subject": str, "description": str, "product": str, "severity": str, "urgency": str }` | `{ "reply": str }` |
-| `GET /api/stats` | 🟠 | — | Volumen por producto, severidad, urgencia y frustración |
+| ~~`GET /api/stats`~~ | — | — | Pasa a próximos pasos (D-22) |
 
 *En el nivel 1, `team`, `confidence` y `needs_review` pueden devolverse vacíos o con valor por defecto; se completan en los niveles 2 y 3.*
+
+**Ticket** (salida de las rutas de tickets): `id`, `subject`, `description`, `received_at`, `status` (`waiting` · `triaged`), `product`, `severity`, `urgency`, `frustration`, `priority`, `team`, `classifier` (el que se usó), `decision` (`confirmed` · `corrected` · `null`), `reviewed_at` y `suggestion` (los cuatro campos que propuso el modelo, para comparar con la decisión del agente).
 
 **Errores:**
 
@@ -143,6 +153,9 @@ Base: `/api`. Formato: JSON.
 | 422 | Faltan campos o no cumplen las longitudes del Contrato A | `"El ticket no es válido: <campo>"` |
 | 503 | El LLM no está disponible o tarda más del tiempo máximo | `"El servicio de respuestas no está disponible. Inténtalo de nuevo."` |
 | 500 | Error interno no controlado | `"Error interno del servidor."` |
+| 404 | El ticket no existe | `"Ticket no encontrado."` |
+| 422 | En `PUT /api/settings`, el clasificador no está disponible en este entorno | `"El clasificador '<nombre>' no está disponible en este entorno."` |
+| 503 | En `GET /api/metrics`, faltan los archivos de métricas | `"Las métricas no están disponibles."` |
 
 ### Contrato D — Reglas de negocio
 
@@ -153,6 +166,10 @@ Base: `/api`. Formato: JSON.
 | Duplicado | Un ticket es "similar" si `similarity ≥ SIMILARITY_THRESHOLD` | Se ajusta con un pequeño conjunto de pares etiquetados |
 | Respuesta sugerida | En el idioma del ticket, tono profesional, sin inventar datos (plazos, nombres, soluciones) que no estén en el ticket | Se comprueba con el banco de pruebas (§1.5) |
 | Clasificación con LLM | El LLM devuelve los cuatro campos en JSON y solo con valores permitidos; si devuelve un valor no permitido, cuenta como error en la comparativa | Se comprueba en código, no solo en el prompt |
+| Prioridad | El mayor nivel entre severidad y urgencia | `high` > `medium` > `low` |
+| Orden de la cola | Primero la prioridad más alta; entre iguales, el que más espera | — |
+| Aviso de espera | Un ticket que espera más de un límite se marca en naranja en la cola | 30 min (constante del frontend) |
+| Respaldo | Si el modelo elegido falla y `fallback_to_tfidf = true`, se clasifica con TF-IDF | Se indica en la barra lateral ("backup mode") |
 
 ### Contrato F — Configuración (`.env`)
 
@@ -167,6 +184,8 @@ Base: `/api`. Formato: JSON.
 | `SIMILARITY_THRESHOLD` | `0.8` | 🟡 |
 | `CORS_ORIGINS` | `http://localhost:5173` | 🟢 |
 | `DATABASE_URL` | `sqlite:///./data/triageai.db` | 🟡 |
+| `DEFAULT_CLASSIFIER` | `groq` | 🟠 |
+| `DEFAULT_FALLBACK_TO_TFIDF` | `true` | 🟠 |
 
 *Los valores de ejemplo son orientativos; los umbrales definitivos se fijan con datos. El proveedor del LLM en la nube se decide en P-13.*
 
@@ -209,11 +228,11 @@ Base: `/api`. Formato: JSON.
 | Medir la calidad con métricas claras (aciertos y F1) | Nivel 1 · D-7 · §1.5 |
 | Interfaz mínima para escribir un ticket y ver la predicción | Nivel 1 · D-1 · D-2 · Contrato C |
 | Enrutar automáticamente al equipo adecuado | Nivel 2 · D-16 · Contrato D |
-| Detectar duplicados o incidencias ya conocidas | Nivel 2 · D-9 · Contrato C |
-| Panel con la calidad del modelo por categoría | Nivel 2 · `GET /api/metrics` (por campo y valor) |
-| Sugerir una primera respuesta | Nivel 3 · D-11 · D-12 · Contrato C |
-| Cuadro de mando con estadísticas | Nivel 3 · `GET /api/stats` · D-13 · D-14 |
-| Indicador de confianza que derive a revisión humana los casos dudosos | Nivel 3 · D-10 · D-17 · Contrato D |
+| Detectar duplicados o incidencias ya conocidas | ⏭️ Próximos pasos (§1.7). Priorizado el Inbox tras el ensayo (D-21) |
+| Panel con la calidad del modelo por categoría | Nivel 2 · `GET /api/metrics` (por campo y valor) · pantalla Model quality |
+| Sugerir una primera respuesta | Nivel 3 · D-11 · D-12 · Contrato C · ⏳ si hay tiempo antes del código congelado |
+| Cuadro de mando con estadísticas | Nivel 3 · My activity (D-22) |
+| Indicador de confianza que derive a revisión humana los casos dudosos | ⏭️ Próximos pasos (§1.7). Mientras tanto, la revisión humana es siempre obligatoria (D-17) |
 | Todo gratuito y ejecutable en local | Restricción principal · D-3 · D-4 · D-8 (enfoques 1–3 en local) |
 | Rúbrica de evaluación | No existe rúbrica de evaluación; la cobertura se basa en los requisitos del briefing (P-7) |
 
@@ -226,6 +245,7 @@ Base: `/api`. Formato: JSON.
 | Escoger los modelos que se van a utilizar | D-8 · P-13 |
 | Un primer ejemplo con varios modelos | ⏳ Para la próxima reunión (P-14) |
 | Revisión humana siempre, sin cierre automático | D-17 · §1.7 |
+| Selector de modelos en un apartado de ajustes (Sergio, 11/12) | D-23 · Contrato C |
 
 ---
 
@@ -246,6 +266,16 @@ Base: `/api`. Formato: JSON.
 | E-1 | PostgreSQL en Supabase para la versión desplegada | Los datos sobrevivirían a reinicios y despliegues; PostgreSQL aporta valor al portfolio. Solo si sobra tiempo: basta con cambiar `DATABASE_URL` |
 | E-2 | Predecir también la categoría o el tipo de problema | Se mencionó en la reunión del 25/11, pero el ejemplo de Syntax no lo incluye; añade trabajo de etiquetado |
 
+**Próximos pasos** (después del 15/12):
+
+| Qué | Motivo |
+|---|---|
+| Tickets similares y duplicados (T-2.3) | Priorizado el Inbox tras el ensayo (D-21) |
+| Indicador de confianza (T-3.1) | Con un LLM como enfoque elegido, medir la confianza requiere decidir P-12; la revisión humana sigue siendo obligatoria (D-17) |
+| `GET /api/stats` con consultas SQL (T-3.4, D-14) | Sustituido por My activity (D-22) |
+| Portal del cliente (`/submit`) | Demo opcional; los tickets de la demo se cargan al arrancar |
+| Login con varios agentes, ficha del cliente, "por qué esta sugerencia", exportar CSV | Ideas del mockup tras el ensayo |
+
 Las ideas nuevas se registran como `E-n` y su issue con la etiqueta `extras`.
 
 ---
@@ -258,7 +288,7 @@ Las ideas nuevas se registran como `E-n` y su issue con la etiqueta `extras`.
 | R-2 | La aplicación no cabe en la memoria de un plan gratuito de despliegue | Medio | Desplegar una versión mínima al cerrar el nivel 1, no al final; modelos ligeros |
 | R-3 | El LLM local no se puede desplegar gratis | Medio | Proveedor configurable (D-12); en la versión desplegada se usa el LLM en la nube |
 | R-4 | Los datos sintéticos son demasiado limpios y las métricas salen infladas | Alto | Test escrito a mano (D-7); generar tickets con faltas, mensajes cortos y temas mezclados |
-| R-5 | Tiempo muy ajustado: ~66–72 h para tres niveles, cuatro campos, cuatro enfoques, React, Docker y despliegue, con el código congelado el 9/12 | Muy alto | Contrato de API primero para trabajar en paralelo; nivel 1 cerrado el 2/12; horas de fin de semana (P-8); presentación construida de forma progresiva; plan de recorte (pulido primero, nunca funcionalidades) |
+| R-5 | Tiempo muy ajustado: ~66–72 h para tres niveles, cuatro campos, cuatro enfoques, React, Docker y despliegue, con el código congelado el 9/12 | Muy alto | Contrato de API primero para trabajar en paralelo; nivel 1 cerrado el 2/12; código congelado ampliado al 14/12; reajuste del alcance el 13/12 (D-21 a D-23, próximos pasos en §1.7); plan de recorte (pulido primero). |
 | R-6 | Los productos provisionales no coinciden con los de Syntax | Medio | Pedir la lista a Syntax (P-4); productos en un único archivo de configuración; no etiquetar el dataset definitivo hasta confirmarlos |
 | R-7 | Con 12 GB de RAM, Docker, Ollama, backend, frontend y navegador a la vez van justos | Medio | Ollama fuera de Docker; cerrar lo que no se use; modelo pequeño |
 | R-8 | Las ramas protegidas no están disponibles en un repositorio privado con cuenta gratuita (confirmado el 24/11) | Bajo | Regla del equipo (`2_plan.md` §2.7) y `no-commit-to-branch` en pre-commit |

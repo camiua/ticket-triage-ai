@@ -699,7 +699,7 @@
 
 .welcome {
   width: 100%;
-  max-width: 560px;
+  max-width: 680px;
 }
 
 /* La línea con los colores de Syntax encima del saludo. */
@@ -743,10 +743,175 @@
 
 .welcome-stats dd {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: 2.25rem;
   font-weight: 600;
   line-height: 1.1;
   color: var(--navy);
+}
+
+.ticket-description {
+  max-width: 760px;
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+
+/* Ticket abierto: cabecera, destino, siguiente, aviso y decisiones (mockup). */
+.ticket-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.open-pill {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #dff3fb;
+  color: #0b4f6b;
+  font-weight: 600;
+}
+
+.inbox-page .ticket-description {
+  color: var(--ink);
+}
+
+.pass-destination {
+  margin: 6px 0 20px;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.stub-actions kbd,
+.next-bar kbd {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid currentcolor;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 0.8em;
+}
+
+.next-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--mist);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.next-bar p {
+  margin: 0;
+}
+
+.next-bar strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.next-bar button {
+  flex: none;
+  border: none;
+  background: none;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.routed-toast {
+  margin: 16px 0 0;
+  padding: 12px 18px;
+  border-radius: 3px;
+  background: #e7f6ea;
+  color: #1e6b2f;
+  font-weight: 500;
+}
+
+.routed-toast span {
+  font-weight: 400;
+}
+
+.welcome .routed-toast {
+  margin: 0 0 24px;
+}
+
+.recent {
+  margin-top: 20px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.recent h2 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.recent ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.recent-subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-decision {
+  font-size: 0.9rem;
+  color: #1e6b2f;
+}
+
+.recent-corrected {
+  color: var(--navy);
+}
+
+.recent-ago {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.recent button {
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* Ticket abierto en el Inbox: centrado, con la tarjeta a todo el ancho. */
+.inbox-page .desk > section {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.inbox-page .pass,
+.inbox-page .ticket-description {
+  max-width: none;
 }
 
 .welcome-next {
@@ -773,12 +938,13 @@
 }
 
 .welcome h1 {
-  margin-bottom: 10px;
-  font-size: 2.125rem;
+  margin-bottom: 12px;
+  font-size: 2.75rem;
   letter-spacing: -0.02em;
 }
 
 .welcome > p {
+  font-size: 1.1rem;
   color: var(--muted);
 }
 
@@ -787,7 +953,8 @@
 }
 
 .welcome .primary {
-  min-height: 56px;
+  min-height: 60px;
+  font-size: 1.1rem;
 }
 
 .primary kbd {

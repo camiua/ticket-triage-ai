@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react'
+import { modelLabel } from '../api/models'
 import { productCode } from '../api/products'
-import { listTickets, type Ticket, type TicketStatus } from '../api/tickets'
+import type { Review } from '../api/review'
+import {
+  listTickets,
+  triageTicket,
+  type Decision,
+  type Ticket,
+  type TicketStatus,
+} from '../api/tickets'
 import { QueueList } from '../components/QueueList'
+import { RoutingPass } from '../components/RoutingPass'
 import { WAIT_WARNING_MINUTES, formatWait, minutesWaiting } from '../queue'
 
 const TABS: { id: TicketStatus; label: string }[] = [
@@ -9,12 +18,46 @@ const TABS: { id: TicketStatus; label: string }[] = [
   { id: 'triaged', label: 'Triaged' },
 ]
 
+/** Cuántas decisiones recientes se muestran debajo de la tarjeta. */
+const RECENT_DECISIONS = 3
+
 /** Saludo según la hora del día. */
 function greeting(now: Date): string {
   const hour = now.getHours()
   if (hour < 12) return 'Good morning'
   if (hour < 20) return 'Good afternoon'
   return 'Good evening'
+}
+
+/** Lo que ya decidió el agente sobre un ticket, en el formato de la tarjeta. */
+function reviewOf(ticket: Ticket): Review {
+  if (ticket.decision === 'corrected') {
+    const { product, severity, urgency, frustration } = ticket
+    return {
+      status: 'corrected',
+      values: { product, severity, urgency, frustration },
+    }
+  }
+  if (ticket.decision === 'confirmed') return { status: 'confirmed' }
+  return { status: 'pending' }
+}
+
+/** Última línea de la tarjeta: quién sugirió la clasificación. */
+function cardMeta(ticket: Ticket): string {
+  const model = modelLabel(ticket.classifier)
+  if (ticket.decision === 'corrected') {
+    return `Corrected by the agent. ${model} suggested ${ticket.suggestion.product}, ${ticket.suggestion.severity} severity.`
+  }
+  if (ticket.decision === 'confirmed') {
+    return `Suggested by ${model} · confirmed by the agent`
+  }
+  return `Suggested by ${model}`
+}
+
+/** "just now", "2 min ago", "1 h 12 min ago". */
+function ago(date: string): string {
+  const minutes = minutesWaiting(date)
+  return minutes < 1 ? 'just now' : `${formatWait(minutes)} ago`
 }
 
 /** Inbox (T-2.5): la cola de tickets ya clasificados y el ticket abierto. */
@@ -25,6 +68,9 @@ export function InboxPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  /** El último ticket enrutado, para el aviso verde. */
+  const [lastRouted, setLastRouted] = useState<Ticket | null>(null)
 
   // Al abrir la página, pide las dos colas a la API a la vez.
   useEffect(() => {
@@ -47,9 +93,34 @@ export function InboxPage() {
     }
   }, [])
 
+  /**
+   * Guarda la decisión del agente (PATCH) y mueve el ticket a Triaged con lo
+   * que devuelve la API. Si el ticket estaba esperando, abre el siguiente.
+   */
+  async function decide(ticket: Ticket, decision: Decision) {
+    setActionError(null)
+    const next = waiting.find((t) => t.id !== ticket.id)
+    try {
+      const updated = await triageTicket(ticket.id, decision)
+      setWaiting((previous) => previous.filter((t) => t.id !== updated.id))
+      setTriaged((previous) => [
+        updated,
+        ...previous.filter((t) => t.id !== updated.id),
+      ])
+      setLastRouted(updated)
+      if (ticket.status === 'waiting') {
+        setSelectedId(next?.id ?? null)
+      }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unexpected error')
+    }
+  }
+
   const tickets = tab === 'waiting' ? waiting : triaged
   const selected = [...waiting, ...triaged].find((t) => t.id === selectedId)
   const firstUp = waiting[0]
+  const nextUp = waiting.find((t) => t.id !== selectedId)
+  const recent = triaged.slice(0, RECENT_DECISIONS)
   const highPriority = waiting.filter((t) => t.priority === 'high').length
   const oldest = Math.max(
     0,
@@ -101,16 +172,72 @@ export function InboxPage() {
 
       <main className={selected ? 'desk' : 'desk desk-center'}>
         {selected ? (
-          <section aria-label="Open ticket">
+          <section aria-label="Open ticket" className="ticket-view">
+            <p className="ticket-meta">
+              <span className="open-pill">Open · you</span>
+              {selected.id} ·{' '}
+              {selected.status === 'waiting'
+                ? `received ${ago(selected.received_at)}`
+                : `triaged ${ago(selected.reviewed_at ?? selected.received_at)}`}
+            </p>
             <h1 className="ticket-title">{selected.subject}</h1>
-            <p>{selected.description}</p>
+            <p className="ticket-description">{selected.description}</p>
+
+            <RoutingPass
+              key={`${selected.id}-${selected.decision ?? 'pending'}`}
+              request={{
+                subject: selected.subject,
+                description: selected.description,
+              }}
+              result={{
+                ...selected.suggestion,
+                team: selected.team,
+                classifier: selected.classifier,
+                seconds: 0,
+              }}
+              review={reviewOf(selected)}
+              meta={cardMeta(selected)}
+              destination={`${selected.team} team`}
+              stub={{ label: 'Priority', level: selected.priority }}
+              shortcuts
+              onConfirm={() => decide(selected, { decision: 'confirmed' })}
+              onCorrect={(values) =>
+                decide(selected, { decision: 'corrected', ...values })
+              }
+            />
+            {actionError && (
+              <p className="error" role="alert">
+                {actionError}
+              </p>
+            )}
+
+            {nextUp && (
+              <div className="next-bar">
+                <p>
+                  Next in queue · <strong>{nextUp.subject}</strong> ·{' '}
+                  {productCode(nextUp.product)} · {nextUp.priority} ·{' '}
+                  {formatWait(minutesWaiting(nextUp.received_at))}
+                </p>
+                <button type="button" onClick={() => setSelectedId(nextUp.id)}>
+                  Open next <kbd aria-hidden="true">J</kbd>
+                </button>
+              </div>
+            )}
+
+            {lastRouted && <RoutedToast ticket={lastRouted} />}
+
+            {recent.length > 0 && (
+              <RecentDecisions tickets={recent} onEdit={setSelectedId} />
+            )}
           </section>
         ) : (
           <section className="welcome" aria-labelledby="welcome-title">
+            {lastRouted && <RoutedToast ticket={lastRouted} />}
             <h1 id="welcome-title">{greeting(new Date())}</h1>
             <p>
-              Your queue is ready. Every ticket is already classified and sorted
-              by priority.
+              {firstUp
+                ? 'Your queue is ready. Every ticket is already classified and sorted by priority.'
+                : 'All caught up. New tickets will appear here, already classified.'}
             </p>
             <dl className="welcome-stats">
               <div>
@@ -136,7 +263,7 @@ export function InboxPage() {
               disabled={!firstUp}
               onClick={() => firstUp && setSelectedId(firstUp.id)}
             >
-              Start with the most urgent <kbd>↵</kbd>
+              Start with the most urgent <kbd aria-hidden="true">↵</kbd>
             </button>
             {firstUp && (
               <p className="welcome-next">
@@ -149,5 +276,51 @@ export function InboxPage() {
         )}
       </main>
     </div>
+  )
+}
+
+/** Aviso verde tras enrutar un ticket: confirma al agente adónde fue. */
+function RoutedToast({ ticket }: { ticket: Ticket }) {
+  return (
+    <p className="routed-toast" role="status">
+      ✓ Previous ticket routed to {ticket.team} · {ticket.product}{' '}
+      <span>(“{ticket.subject}”)</span>
+    </p>
+  )
+}
+
+type RecentDecisionsProps = {
+  tickets: Ticket[]
+  onEdit: (id: string) => void
+}
+
+/** Las últimas decisiones del agente, por si quiere cambiar alguna. */
+function RecentDecisions({ tickets, onEdit }: RecentDecisionsProps) {
+  return (
+    <section className="recent" aria-labelledby="recent-title">
+      <h2 id="recent-title">Your recent decisions</h2>
+      <ul>
+        {tickets.map((ticket) => (
+          <li key={ticket.id}>
+            <span className="group-code">{productCode(ticket.product)}</span>
+            <span className="recent-subject">{ticket.subject}</span>
+            <span className={`recent-decision recent-${ticket.decision}`}>
+              {ticket.decision === 'corrected' ? '✎ Corrected' : '✓ Confirmed'}{' '}
+              · → {ticket.team}
+            </span>
+            <span className="recent-ago">
+              {ticket.reviewed_at ? ago(ticket.reviewed_at) : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => onEdit(ticket.id)}
+              aria-label={`Edit decision on ${ticket.subject}`}
+            >
+              Edit
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

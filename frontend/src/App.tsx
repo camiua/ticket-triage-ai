@@ -1,9 +1,10 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { preloadMetrics } from './api/metrics'
-import { PAGES, type Page } from './pages'
+import type { Page } from './pages'
 import { ActivityPage } from './pages/ActivityPage'
 import { InboxPage } from './pages/InboxPage'
+import { SettingsPage } from './pages/SettingsPage'
 import './App.css'
 
 // Model quality usa Nivo (gráficos, ~350 kB): va en un archivo aparte para
@@ -20,7 +21,6 @@ function App() {
   const [waitingCount, setWaitingCount] = useState<number | null>(null)
   /** Model quality se monta (oculta) en cuanto su código está listo. */
   const [modelsOpened, setModelsOpened] = useState(false)
-  const title = PAGES.find((item) => item.id === page)?.label
 
   // Descarga Model quality y sus datos en segundo plano y la monta oculta:
   // al pulsarla solo hay que mostrarla (React tarda en enseñar por primera
@@ -63,12 +63,8 @@ function App() {
       )}
       {/* My activity sí se crea cada vez: sus datos cambian con cada decisión. */}
       {page === 'activity' && <ActivityPage onNavigate={navigate} />}
-      {page === 'settings' ? (
-        <main className="page-placeholder">
-          <h1>{title}</h1>
-          <p>In progress.</p>
-        </main>
-      ) : null}
+      {/* Settings se crea cada vez: al entrar vuelve a leer la configuración. */}
+      {page === 'settings' && <SettingsPage />}
     </div>
   )
 }

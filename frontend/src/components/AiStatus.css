@@ -1,0 +1,52 @@
+/* Estado de la IA en la barra lateral (T-3.2). */
+.ai-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 12px 10px 0;
+  border-top: 1px solid rgb(255 255 255 / 20%);
+  font-size: 0.8rem;
+  color: #c9d5f2;
+}
+
+.ai-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #8aa0c9;
+}
+
+.ai-status strong {
+  display: block;
+  font-weight: 600;
+  color: var(--paper);
+}
+
+.ai-detail {
+  display: block;
+  margin-top: 2px;
+  color: #a9b9e3;
+}
+
+.ai-online .ai-dot {
+  background: var(--green);
+  box-shadow: 0 0 0 3px rgb(60 200 88 / 25%);
+}
+
+.ai-backup .ai-dot {
+  background: #f0821e;
+  box-shadow: 0 0 0 3px rgb(240 130 30 / 25%);
+}
+
+.ai-backup strong {
+  color: #ffd7a8;
+}
+
+@media (max-width: 640px) {
+  .ai-status {
+    display: none;
+  }
+}

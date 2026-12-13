@@ -1,4 +1,5 @@
 import { PAGES, type Page } from '../pages'
+import { AiStatus } from './AiStatus'
 
 type SidebarProps = {
   current: Page
@@ -32,7 +33,7 @@ export function Sidebar({ current, onNavigate, waitingCount }: SidebarProps) {
         </button>
       ))}
 
-      {/* Estado de la IA (T-3.2): AI suggestions online · modelo · respaldo. */}
+      <AiStatus />
 
       <section className="shortcuts" aria-labelledby="shortcuts-title">
         <h2 id="shortcuts-title">Shortcuts</h2>

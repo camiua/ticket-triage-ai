@@ -5,9 +5,12 @@ import '@fontsource/instrument-sans/500.css'
 import '@fontsource/instrument-sans/600.css'
 import './index.css'
 import App from './App.tsx'
+import { LoadingGate } from './components/LoadingGate'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <LoadingGate>
+      <App />
+    </LoadingGate>
   </StrictMode>,
 )

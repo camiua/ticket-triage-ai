@@ -638,6 +638,16 @@
   font-weight: 500;
 }
 
+/* Cola del Inbox: espera y aviso a los 30 min (Contrato D). */
+.wait {
+  color: var(--muted);
+}
+
+.wait-late {
+  color: #b45309;
+  font-weight: 600;
+}
+
 @media (max-width: 1000px) {
   .shell {
     grid-template-columns: 1fr;

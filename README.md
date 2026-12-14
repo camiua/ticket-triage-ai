@@ -1,6 +1,13 @@
 # TriageAI
 
 [![CI](https://github.com/camiua/ticket-triage-ai/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/camiua/ticket-triage-ai/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
+![Groq](https://img.shields.io/badge/Groq-LLM-F55036?style=flat-square)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 
 Asistente de triaje de tickets de soporte basado en IA. Clasifica cada ticket en el momento en que llega (producto, severidad, urgencia y frustración del cliente) y lo sitúa en una cola priorizada, de modo que el agente solo tiene que confirmar o corregir la propuesta.
 

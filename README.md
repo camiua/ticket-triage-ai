@@ -1,104 +1,133 @@
-# Ticket Triage AI
+# TriageAI
 
-Asistente de IA para el triaje de tickets de soporte. La prueba de concepto recibe el asunto y la descripción de un ticket y propone su producto, severidad, urgencia y frustración; una persona revisa siempre la propuesta. Proyecto final de Factoría F5 en colaboración con Syntax.
+[![CI](https://github.com/camiua/ticket-triage-ai/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/camiua/ticket-triage-ai/actions/workflows/ci.yml)
 
-La definición completa está en `.specify/1_spec.md`, el plan de trabajo en `.specify/2_plan.md` y las tareas en `.specify/3_tasks.md`.
+Asistente de triaje de tickets de soporte basado en IA. Clasifica cada ticket en el momento en que llega (producto, severidad, urgencia y frustración del cliente) y lo sitúa en una cola priorizada, de modo que el agente solo tiene que confirmar o corregir la propuesta.
 
-## Estado actual
+Proyecto final del bootcamp de Inteligencia Artificial de Factoría F5, desarrollado a partir de un reto propuesto por Syntax.
 
-En esta fase inicial (Fase 0) la API expone `GET /api/health` y el frontend muestra su estado. La clasificación, el resto de endpoints y el modelo todavía no están implementados: las variables del Contrato F que no se indican como "en uso" más abajo están reservadas para esas tareas futuras.
+**Demo:** https://triageai-web.onrender.com/
 
-## Tecnologías
+La demo está desplegada en el plan gratuito de Render: tras un periodo sin uso, el backend puede tardar alrededor de un minuto en responder.
 
-Según las dependencias reales del repositorio:
+<!-- Capturas: añadir las imágenes en docs/images/ y quitar este comentario.
+![Inbox con la cola de tickets y un ticket abierto](docs/images/inbox.png)
+-->
 
-- **Backend y ML:** Python 3.12, `uv` (`pyproject.toml` + `uv.lock`), FastAPI, Uvicorn y pydantic-settings; pandas, scikit-learn, joblib y sentence-transformers.
-- **Desarrollo Python:** pytest, ruff y pre-commit.
-- **Frontend:** React 19, TypeScript, Vite, ESLint y Prettier. Las dependencias se fijan en `frontend/package.json` y `frontend/package-lock.json`.
-- **Contenedores:** Docker y Docker Compose (`backend/Dockerfile`, `frontend/Dockerfile` y `docker-compose.yml`).
+## El problema
 
-SQLAlchemy ya está integrado y SQLite se utiliza como base de datos local; Nivo sigue previsto para fases posteriores.
+Syntax presta servicios de soporte sobre sistemas SAP a otras empresas. Antes de atender cada ticket, alguien debe leerlo, identificar el producto afectado y valorar su gravedad y su urgencia. Este primer paso, el triaje, consume tiempo y depende del criterio de cada persona, por lo que dos agentes pueden valorar el mismo ticket de forma distinta.
 
-## Estructura principal
+## Qué hace
 
-```text
-ticket-triage-ai/
-├── .specify/                 # spec, plan y tareas (fuente de verdad del diseño)
-├── .github/                  # workflow de CI, plantillas y scripts
-├── backend/
-│   ├── app/
-│   │   ├── main.py           # app FastAPI, CORS y endpoint /api/health
-│   │   ├── config.py         # lectura de .env con pydantic-settings
-│   │   └── api/              # paquete de rutas
-│   ├── tests/                # tests de pytest
-│   └── Dockerfile
-├── frontend/
-│   ├── src/
-│   │   ├── api/client.ts     # cliente HTTP único (llama a /api/health)
-│   │   ├── App.tsx
-│   │   └── index.css
-│   ├── package.json
-│   └── Dockerfile
-├── ml/                       # datos, notebooks, código y tests de ML
-├── models/                   # modelo final
-├── docs/                     # aprendizajes del proyecto
-├── docker-compose.yml
-├── pyproject.toml
-├── uv.lock
-├── .env.example              # plantilla de variables del Contrato F
-└── README.md
+Para cada ticket, TriageAI propone cuatro campos:
+
+| Campo | Qué mide | Valores |
+|---|---|---|
+| Producto | De qué producto CxLink habla | Archive, Data Lakes, Documents, Backup, ILM |
+| Severidad | Cómo de grave es el problema | low, medium, high |
+| Urgencia | Para cuándo lo necesita el cliente | low, medium, high |
+| Frustración | Cómo de molesto está el cliente | low, medium, high |
+
+La prioridad se calcula como el valor más alto entre severidad y urgencia, y el producto determina el equipo de destino. Ningún ticket se enruta de forma automática: un agente revisa siempre la propuesta, tal como trabaja Syntax, ya que ningún modelo acierta en todos los casos.
+
+```mermaid
+flowchart LR
+    A["Llega un ticket"] --> B["El modelo propone<br/>los cuatro campos"]
+    B --> C["Prioridad y equipo"]
+    C --> D["Cola del Inbox"]
+    D --> E{"El agente revisa"}
+    E -- "Confirma" --> F["Se enruta"]
+    E -- "Corrige" --> G["Se enruta con la corrección"]
 ```
 
-Un único `pyproject.toml` cubre backend y ML; el frontend tiene su propio `package.json` dentro de `frontend/`.
+La aplicación tiene cuatro pantallas:
 
-## Requisitos previos
+- Inbox: la cola de tickets, ordenada por prioridad y, dentro de cada prioridad, por el que más lleva esperando. Los que pasan de 30 minutos se marcan en naranja. El agente abre un ticket, revisa la sugerencia y la confirma con Enter o la corrige con E. Con J y K se mueve por la cola.
+- Model quality: cómo elegimos el modelo y cómo de bien acierta. Tiene la comparativa de calidad frente a velocidad, el resultado del test final y la matriz de confusión de cada campo.
+- My activity: el resumen del día del agente, incluido cuántas veces mantuvo la sugerencia del modelo en cada campo.
+- Settings: pensada para el responsable del equipo. Permite cambiar el modelo activo y activar un respaldo para cuando el modelo elegido no responda.
 
-- Python 3.12 o superior (el proyecto fija `>=3.12` en `pyproject.toml`).
-- `uv` para instalar y ejecutar el entorno Python.
-- Node.js 22.13.0 y npm (versiones usadas en `.github/workflows/ci.yml` y `frontend/Dockerfile`).
-- Docker con Docker Compose, solo si se quiere arrancar con contenedores.
-- Ollama, cuando se trabaje con el LLM local: según `.specify/2_plan.md` se ejecuta fuera de Docker y el backend se conecta a través de `OLLAMA_BASE_URL`.
+<!-- Capturas: añadir las imágenes en docs/images/ y quitar este comentario.
+| Model quality | My activity | Settings |
+|---|---|---|
+| ![Model quality](docs/images/model-quality.png) | ![My activity](docs/images/my-activity.png) | ![Settings](docs/images/settings.png) |
+-->
 
-## Variables de entorno
+## Cómo elegimos el modelo
 
-La plantilla `.env.example` recoge las variables del Contrato F (`.specify/1_spec.md` §1.4) y los ajustes de la Inbox. Para configurar el proyecto:
+El proyecto no utiliza tickets reales. Redactamos a mano 50 tickets de ejemplo, en inglés y en español, y generamos 400 variaciones con un LLM. Este conjunto se dividió en un 80 % para entrenamiento y un 20 % para validación. Además, escribimos 40 tickets adicionales que se reservaron hasta el final como conjunto de test, para obtener una medición imparcial.
+
+Comparamos cinco enfoques, desde modelos clásicos hasta un LLM en la nube, mediante F1 macro: una métrica de 0 a 1 en la que todas las clases pesan lo mismo, aunque tengan pocos ejemplos.
+
+| Enfoque | F1 medio en validación | Segundos por ticket |
+|---|---:|---:|
+| Groq, gpt-oss-20b (LLM en la nube) | 0,61 | 4,2 |
+| Qwen 2.5 3B (LLM local con Ollama) | 0,56 | 24,0 |
+| Llama 3.2 3B (LLM local con Ollama) | 0,51 | 23,9 |
+| Embeddings + regresión logística | 0,46 | 0,034 |
+| TF-IDF + regresión logística | 0,33 | 0,0002 |
+| Modelo de referencia | 0,24 | - |
+
+Elegimos Groq por ser el enfoque con mejor resultado y el LLM más rápido. Evaluado una única vez sobre el conjunto de test, obtuvo un F1 medio de 0,75, por encima del objetivo de 0,70 (producto 0,84, severidad 0,73, urgencia 0,77 y frustración 0,64).
+
+Limitaciones conocidas:
+
+- La frustración es el campo más difícil de predecir, ya que depende del tono y es más subjetiva.
+- Debido a la división de los datos, el conjunto de validación no contiene tickets con urgencia media. El conjunto de test sí los incluye, por lo que el resultado de 0,75 no se ve afectado.
+- Groq procesa los tickets en una API externa. Para entornos en los que los datos no pueden salir de la empresa, Qwen puede ejecutarse en servidores propios, con algo menos de precisión y mayor latencia. En la demo online aparece como no disponible porque requiere Ollama.
+
+El detalle de todos los experimentos está documentado en [`ml/experiments.md`](ml/experiments.md).
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    UI["Frontend<br/>React + TypeScript"] -- "JSON" --> API["Backend<br/>FastAPI"]
+    API --> DB[("SQLite")]
+    API --> G["Groq<br/>(en la nube)"]
+    API --> Q["Qwen con Ollama<br/>(en local)"]
+    API --> T["TF-IDF<br/>(también respaldo)"]
+```
+
+- Frontend: React 19, TypeScript y Vite. Los gráficos de Model quality están hechos con Nivo. Tests con Vitest y Testing Library.
+- Backend: Python 3.12, FastAPI, Pydantic y SQLAlchemy con SQLite. Tests con pytest.
+- Modelos: scikit-learn y sentence-transformers para los enfoques clásicos, la API de Groq y Ollama para los LLM.
+- Herramientas: uv, Docker Compose, GitHub Actions, pre-commit con gitleaks y Ruff, ESLint y Prettier.
+- Despliegue: Render.
+
+Rutas principales de la API:
+
+| Ruta | Para qué |
+|---|---|
+| `GET /api/tickets?status=waiting` | La cola (o `triaged` para los ya revisados) |
+| `POST /api/tickets` | Crear un ticket, que se clasifica al guardarse |
+| `PATCH /api/tickets/{id}` | Guardar la decisión del agente |
+| `POST /api/tickets/classify` | Clasificar un texto sin guardarlo |
+| `GET /api/metrics` | Los datos de Model quality |
+| `GET` y `PUT /api/settings` | Ver y cambiar el modelo activo |
+| `GET /api/health` | Comprobar que la API responde |
+
+El contrato completo está en [`.specify/1_spec.md`](.specify/1_spec.md).
+
+## Instalación y uso en local
+
+Requisitos: Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js 22 y npm. Ollama solo es necesario para usar Qwen.
 
 ```bash
 cp .env.example .env
 ```
 
-Después rellena en `.env` solo los valores que necesites. `.env` está excluido de Git por `.gitignore` y no debe subirse al repositorio. `LLM_API_KEY` es un secreto: nunca se pone en el código ni en la documentación.
+En `.env` se indica la clave de Groq en `LLM_API_KEY`. Para usar Qwen, se añade `OLLAMA_ENABLED=true` con Ollama en ejecución y el modelo `qwen2.5:3b` descargado. El archivo `.env` está excluido del repositorio.
 
-- El backend lee `.env` desde el directorio de trabajo actual mediante pydantic-settings (`backend/app/config.py`): base de datos, LLM/clasificadores y ajustes iniciales de la Inbox (`DEFAULT_CLASSIFIER`, `DEFAULT_FALLBACK_TO_TFIDF`).
-- Docker Compose lee `CORS_ORIGINS` y `OLLAMA_BASE_URL` desde el entorno o desde el `.env` de la raíz; si no están definidos, aplica los valores alternativos indicados en `docker-compose.yml`.
-- Compose fija internamente `VITE_API_PROXY_TARGET=http://backend:8000` para que el proxy de Vite llegue al backend dentro de la red de Docker. En local, sin Docker, `frontend/vite.config.ts` usa `http://127.0.0.1:8000` por defecto.
-
-Los valores de ejemplo de cada variable están en `.env.example`.
-
-## Arranque en local
-
-### Backend
-
-Desde la raíz del repositorio:
+Backend, desde la raíz del repositorio:
 
 ```bash
 uv sync
 uv run uvicorn backend.app.main:app --reload
 ```
 
-La API queda en `http://localhost:8000`. Para ejecutar sus tests:
-
-```bash
-uv run pytest backend/tests
-```
-
-Endpoints de Inbox: `GET /api/tickets?status=waiting|triaged`, `POST /api/tickets`, `PATCH /api/tickets/{id}` y `GET/PUT /api/settings`. Si la base de datos está vacía, el arranque carga 40 tickets de demostración desde `ml/data/demo/inbox_demo.csv`.
-
-En Render (plan gratuito) el archivo SQLite no persiste entre reinicios: se recargan los 40 tickets de demo y se pierden los enviados durante una prueba; los ajustes de Inbox vuelven a los valores por defecto.
-
-### Frontend
-
-En otra terminal, desde la raíz del repositorio:
+Frontend, en otra terminal:
 
 ```bash
 cd frontend
@@ -106,41 +135,37 @@ npm ci
 npm run dev
 ```
 
-Abre `http://localhost:5173`. El servidor de Vite redirige las peticiones `/api` al backend en `http://127.0.0.1:8000`, así que el backend debe estar arrancado para ver `API: ok`.
+La aplicación queda disponible en http://localhost:5173. Si la base de datos está vacía, se cargan automáticamente 40 tickets de demostración.
 
-Otros comandos disponibles en `frontend/package.json`: `npm run lint`, `npm run format`, `npm run build` y `npm run preview`.
+También es posible levantar todo el entorno con `docker compose up --build`.
 
-## Arranque con Docker Compose
-
-Desde la raíz del repositorio:
+Tests:
 
 ```bash
-docker compose up --build
+uv run pytest backend
+uv run pytest ml
+cd frontend && npm test
 ```
 
-La primera vez construye las dos imágenes; en arranques posteriores también funciona `docker compose up`. Los contenedores exponen el backend en `http://localhost:8000` y el frontend en `http://localhost:5173`. El healthcheck del backend consulta `http://127.0.0.1:8000/api/health`, y el frontend espera a que esté sano antes de arrancar.
+## Metodología
 
-Ollama no forma parte de Compose: se ejecuta fuera y se conecta mediante `OLLAMA_BASE_URL`.
+Seguimos un enfoque *spec-driven*: antes de programar definimos la especificación, el plan y las tareas en [`.specify/`](.specify/), donde cada decisión relevante queda registrada junto con su motivo. El trabajo se organizó con una rama y una issue por tarea, y cada cambio se integró en `develop` mediante una pull request. El CI ejecuta los tests y los linters en cada PR, y gitleaks impide subir credenciales por error.
 
-## Detener los servicios
+El desarrollo avanzó por niveles (base, ampliación y avanzado). Tras el ensayo del 10 de diciembre replanteamos la interfaz: sustituimos el formulario inicial por una cola de tickets, más cercana al trabajo real de un equipo de soporte.
 
-Con `docker compose up` en primer plano, `Ctrl+C` detiene los contenedores. Para bajarlos desde otra terminal, en la raíz del repositorio:
+Los aprendizajes del proyecto están recogidos en [`docs/learnings.md`](docs/learnings.md).
 
-```bash
-docker compose down
-```
+## Próximos pasos
 
-## Puertos
+- Detección de tickets similares o duplicados.
+- Indicador de confianza para señalar los casos dudosos.
+- Propuesta de una primera respuesta al cliente.
+- Autenticación para varios agentes y una base de datos persistente (PostgreSQL).
+- Reentrenamiento del modelo a partir de las correcciones de los agentes.
 
-| Servicio | Puerto | Origen |
-|---|---|---|
-| Backend (FastAPI / Uvicorn) | 8000 | `backend/Dockerfile`, `docker-compose.yml` y arranque local |
-| Frontend (Vite) | 5173 | `docker-compose.yml` y servidor de desarrollo de Vite |
-| Ollama (externo, cuando se use) | 11434 | Valor por defecto de `OLLAMA_BASE_URL` en `docker-compose.yml` |
+## Equipo
 
-## Comprobar que funciona
+- Camila Uceda ([@camiua](https://github.com/camiua))
+- Naimireth Castrillo ([@naimireth](https://github.com/naimireth))
 
-- API: `GET http://localhost:8000/api/health` devuelve `{"status": "ok"}` (`backend/app/main.py`).
-- Frontend: al abrir `http://localhost:5173` se muestra el estado de la API; con el backend encendido debe aparecer `API: ok` (`frontend/src/api/client.ts`).
-- Tests del backend: `uv run pytest backend/tests` desde la raíz.
-- Con Docker Compose, `docker compose up` muestra el healthcheck del backend en verde y el frontend queda disponible en el puerto 5173.
+Todos los tickets del proyecto son sintéticos y no contienen datos de clientes reales.

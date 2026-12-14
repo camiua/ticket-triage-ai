@@ -64,7 +64,7 @@ function App() {
       {/* My activity sí se crea cada vez: sus datos cambian con cada decisión. */}
       {page === 'activity' && <ActivityPage onNavigate={navigate} />}
       {/* Settings se crea cada vez: al entrar vuelve a leer la configuración. */}
-      {page === 'settings' && <SettingsPage />}
+      {page === 'settings' && <SettingsPage onNavigate={navigate} />}
     </div>
   )
 }

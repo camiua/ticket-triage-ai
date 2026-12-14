@@ -1,10 +1,16 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearMetricsCache } from '../api/metrics'
+import { makeMetrics } from '../test/metrics'
 import { makeSettings, mockSettings } from '../test/settings'
 import { SettingsPage } from './SettingsPage'
 
 describe('Settings page', () => {
+  beforeEach(() => {
+    clearMetricsCache()
+  })
+
   it('loads the current model and disables the unavailable ones', async () => {
     mockSettings(makeSettings())
     render(<SettingsPage />)
@@ -46,8 +52,53 @@ describe('Settings page', () => {
     })
   })
 
+  it('shows the real model metrics and links to Model quality', async () => {
+    const onNavigate = vi.fn()
+    mockSettings(makeSettings(), makeMetrics())
+    const user = userEvent.setup()
+    render(<SettingsPage onNavigate={onNavigate} />)
+
+    expect(await screen.findByText('0.61')).toBeInTheDocument()
+    expect(screen.getByText('4.2 s/ticket')).toBeInTheDocument()
+    expect(screen.getByText('0.56')).toBeInTheDocument()
+    expect(screen.getByText('24.0 s/ticket')).toBeInTheDocument()
+    expect(screen.getByText('0.33')).toBeInTheDocument()
+    expect(screen.getByText('< 0.01 s/ticket')).toBeInTheDocument()
+    expect(screen.getByText('Selected')).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /View full analysis of gpt-oss-20b/,
+      }),
+    )
+    expect(onNavigate).toHaveBeenCalledWith('models')
+  })
+
+  it('marks models without metrics as having no data', async () => {
+    mockSettings(
+      makeSettings(),
+      makeMetrics([
+        {
+          name: 'gpt-oss-20b (Groq)',
+          f1_mean: 0.6131,
+          seconds_per_ticket: 4.219,
+        },
+      ]),
+    )
+    render(<SettingsPage />)
+
+    expect(await screen.findByText('0.61')).toBeInTheDocument()
+    expect(screen.getAllByText('No data available')).toHaveLength(2)
+  })
+
   it('shows the reason when the backend rejects the model', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).includes('/api/metrics')) {
+        return new Response(JSON.stringify({ detail: 'Metrics unavailable.' }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
       const body =
         init?.method === 'PUT'
           ? {

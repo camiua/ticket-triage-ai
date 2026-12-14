@@ -14,28 +14,28 @@ TCK-0112,retention?,how many days do you keep the backups,Backup,low,low,low,Bac
 TCK-0113,copias de seguridad lentas,hola desde hace unos dias las copias de seguridad de la noche tardan el doble que antes. terminan bien pero no se si es normal,Backup,low,low,low,Backup,low,low,low,triaged,confirmed,341
 TCK-0114,URGENT data deleted in prod,someone deleted sales data in PRD by mistake 20 min ago we need it back NOW the shops are selling without prices,Backup,high,high,high,Backup,high,high,high,triaged,confirmed,329
 TCK-0115,warning emails every day,we get a warning email every day and nobody told us anything is it serious,Backup,low,medium,medium,Backup,low,low,low,triaged,corrected,317
-TCK-0116,no me dan respuesta llevo una semana sin copias,"Las copias fallan todas las noches desde hace una semana, tengo 2 tickets abiertos y NADIE responde, necesito que me ayuden con esta incidencia por favor",Backup,high,high,medium,Backup,high,high,high,waiting,,305
-TCK-0117,change retention period,can we change the retention period for delivery notes from 10 to 7 years no rush,ILM,low,low,low,ILM,low,low,low,waiting,,293
-TCK-0118,informe borrado,"Al revisra esta mañana el sistma me he dado cuenta que un informe de borrado ha eliminado datos que no debia, estoy muy preocupada, necisto revisarlo otra vez protno pr favor, que puedo hacer?",ILM,high,medium,medium,ILM,high,medium,low,waiting,,281
-TCK-0119,customer asked to delete data,a customer asked us to delete all his personal data but the system wont let us says the data is blocked legally we have 30 days and 25 are gone,ILM,medium,high,medium,ILM,low,medium,low,waiting,,269
-TCK-0120,error al consultar bloqueos,me sale un error al consultar que datos estan bloqueados adjunto captura,ILM,low,low,low,Archive,low,low,low,waiting,,257
-TCK-0121,Document missing from archive search,A document does not appear in the archive search results.,Archive,low,low,low,Archive,low,low,low,waiting,,245
-TCK-0122,Unable to download archived file,A user cannot download an archived file.,Archive,low,low,low,Archive,low,low,low,waiting,,233
-TCK-0123,Document retrieval is taking too long,Document retrieval is taking too long.,Archive,low,low,low,Documents,low,low,low,waiting,,221
-TCK-0124,Team has lost access to a collection,A team has lost access to a collection of files.,Archive,high,low,low,Documents,high,high,low,waiting,,209
-TCK-0125,Latest archived files missing from search results,The search results do not show the latest archived files.,Archive,medium,low,low,Archive,low,low,low,waiting,,197
-TCK-0126,Recuperación no encuentra documentos históricos,Un proceso de recuperación no encuentra documentos históricos importantes.,Archive,medium,low,low,Documents,high,low,low,waiting,,185
-TCK-0127,No pueden consultar información archivada,Varios usuarios no pueden consultar información archivada antes de una auditoría.,Archive,medium,medium,low,Archive,medium,medium,low,waiting,,173
-TCK-0128,Archivo aparece duplicado,Un archivo aparece duplicado después de una nueva importación.,Archive,low,low,low,Documents,low,low,low,waiting,,161
-TCK-0129,Data load is missing from the Data Lake,A data load does not appear in the Data Lake.,Data Lakes,low,low,low,Data Lakes,medium,low,low,waiting,,149
-TCK-0130,Unable to query a dataset,A user cannot query a dataset.,Data Lakes,low,low,low,Data Lakes,low,low,low,waiting,,137
-TCK-0131,Data load process does not finish,The data load process keeps running without finishing.,Data Lakes,low,low,low,Data Lakes,high,high,low,waiting,,125
-TCK-0132,Loaded data is outdated,The loaded data contains outdated information.,Data Lakes,medium,low,low,Data Lakes,low,low,low,waiting,,113
-TCK-0133,Query returns incomplete results,A query returns incomplete results.,Data Lakes,medium,low,low,Data Lakes,low,low,low,waiting,,101
-TCK-0134,Varias cargas fallan afectan informes,Varias cargas de datos fallan y afectan a los informes del equipo.,Data Lakes,high,low,low,Data Lakes,high,medium,low,waiting,,89
-TCK-0135,Proceso de transformación modifica datos,Un proceso de transformación modifica incorrectamente datos importantes.,Data Lakes,high,low,low,Data Lakes,high,low,low,waiting,,77
-TCK-0136,Acceso a conjunto de datos antes reunión,Un usuario necesita acceso a un conjunto de datos antes de una reunión.,Data Lakes,low,medium,low,Data Lakes,low,medium,low,waiting,,65
-TCK-0137,Retention policy is not being applied,A retention policy is not being applied to certain documents.,ILM,medium,low,low,ILM,medium,low,low,waiting,,53
-TCK-0138,Information migration does not complete,The information migration does not complete successfully.,ILM,medium,low,low,Data Lakes,medium,low,low,waiting,,41
-TCK-0139,Revisar fecha de eliminación,Un usuario necesita revisar la fecha de eliminación de unos registros.,ILM,low,low,low,ILM,low,low,low,waiting,,29
-TCK-0140,Regla de conservación podría eliminar información,Una regla de conservación podría eliminar información que debe mantenerse.,ILM,high,low,low,ILM,high,low,low,waiting,,17
+TCK-0116,no me dan respuesta llevo una semana sin copias,"Las copias fallan todas las noches desde hace una semana, tengo 2 tickets abiertos y NADIE responde, necesito que me ayuden con esta incidencia por favor",Backup,high,high,medium,Backup,high,high,high,waiting,,18
+TCK-0117,change retention period,can we change the retention period for delivery notes from 10 to 7 years no rush,ILM,low,low,low,ILM,low,low,low,waiting,,6
+TCK-0118,informe borrado,"Al revisra esta mañana el sistma me he dado cuenta que un informe de borrado ha eliminado datos que no debia, estoy muy preocupada, necisto revisarlo otra vez protno pr favor, que puedo hacer?",ILM,high,medium,medium,ILM,high,medium,low,waiting,,27
+TCK-0119,customer asked to delete data,a customer asked us to delete all his personal data but the system wont let us says the data is blocked legally we have 30 days and 25 are gone,ILM,medium,high,medium,ILM,low,medium,low,waiting,,3
+TCK-0120,error al consultar bloqueos,me sale un error al consultar que datos estan bloqueados adjunto captura,ILM,low,low,low,Archive,low,low,low,waiting,,12
+TCK-0121,Document missing from archive search,A document does not appear in the archive search results.,Archive,low,low,low,Archive,low,low,low,waiting,,44
+TCK-0122,Unable to download archived file,A user cannot download an archived file.,Archive,low,low,low,Archive,low,low,low,waiting,,9
+TCK-0123,Document retrieval is taking too long,Document retrieval is taking too long.,Archive,low,low,low,Documents,low,low,low,waiting,,33
+TCK-0124,Team has lost access to a collection,A team has lost access to a collection of files.,Archive,high,low,low,Documents,high,high,low,waiting,,2
+TCK-0125,Latest archived files missing from search results,The search results do not show the latest archived files.,Archive,medium,low,low,Archive,low,low,low,waiting,,21
+TCK-0126,Recuperación no encuentra documentos históricos,Un proceso de recuperación no encuentra documentos históricos importantes.,Archive,medium,low,low,Documents,high,low,low,waiting,,15
+TCK-0127,No pueden consultar información archivada,Varios usuarios no pueden consultar información archivada antes de una auditoría.,Archive,medium,medium,low,Archive,medium,medium,low,waiting,,58
+TCK-0128,Archivo aparece duplicado,Un archivo aparece duplicado después de una nueva importación.,Archive,low,low,low,Documents,low,low,low,waiting,,7
+TCK-0129,Data load is missing from the Data Lake,A data load does not appear in the Data Lake.,Data Lakes,low,low,low,Data Lakes,medium,low,low,waiting,,25
+TCK-0130,Unable to query a dataset,A user cannot query a dataset.,Data Lakes,low,low,low,Data Lakes,low,low,low,waiting,,11
+TCK-0131,Data load process does not finish,The data load process keeps running without finishing.,Data Lakes,low,low,low,Data Lakes,high,high,low,waiting,,38
+TCK-0132,Loaded data is outdated,The loaded data contains outdated information.,Data Lakes,medium,low,low,Data Lakes,low,low,low,waiting,,4
+TCK-0133,Query returns incomplete results,A query returns incomplete results.,Data Lakes,medium,low,low,Data Lakes,low,low,low,waiting,,19
+TCK-0134,Varias cargas fallan afectan informes,Varias cargas de datos fallan y afectan a los informes del equipo.,Data Lakes,high,low,low,Data Lakes,high,medium,low,waiting,,29
+TCK-0135,Proceso de transformación modifica datos,Un proceso de transformación modifica incorrectamente datos importantes.,Data Lakes,high,low,low,Data Lakes,high,low,low,waiting,,13
+TCK-0136,Acceso a conjunto de datos antes reunión,Un usuario necesita acceso a un conjunto de datos antes de una reunión.,Data Lakes,low,medium,low,Data Lakes,low,medium,low,waiting,,52
+TCK-0137,Retention policy is not being applied,A retention policy is not being applied to certain documents.,ILM,medium,low,low,ILM,medium,low,low,waiting,,8
+TCK-0138,Information migration does not complete,The information migration does not complete successfully.,ILM,medium,low,low,Data Lakes,medium,low,low,waiting,,24
+TCK-0139,Revisar fecha de eliminación,Un usuario necesita revisar la fecha de eliminación de unos registros.,ILM,low,low,low,ILM,low,low,low,waiting,,16
+TCK-0140,Regla de conservación podría eliminar información,Una regla de conservación podría eliminar información que debe mantenerse.,ILM,high,low,low,ILM,high,low,low,waiting,,30

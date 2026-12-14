@@ -21,10 +21,23 @@ function json(body: unknown): Response {
 
 /**
  * API falsa de Settings: GET devuelve la configuración actual y PUT devuelve
- * lo enviado, como el backend real.
+ * lo enviado, como el backend real. Si se pasan métricas, también responde a
+ * `GET /api/metrics` (las tarjetas de la página).
  */
-export function mockSettings(current: Settings) {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+export function mockSettings(current: Settings, metrics?: unknown) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    if (String(url).includes('/api/metrics')) {
+      if (metrics === undefined) {
+        return new Response(
+          JSON.stringify({ detail: 'The model metrics are not available.' }),
+          {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        )
+      }
+      return json(metrics)
+    }
     if (init?.method === 'PUT') {
       const update = JSON.parse(String(init.body)) as {
         classifier: ClassifierId

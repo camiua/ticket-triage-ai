@@ -29,6 +29,35 @@ OUTPUT_PATH = REPO_ROOT / "ml" / "data" / "demo" / "inbox_demo.csv"
 
 FIELDS = ("product", "severity", "urgency", "frustration")
 TRIAGED_COUNT = 15
+# Los tickets que esperan son recientes: entre 2 y 58 minutos y solo unos pocos
+# superan el aviso de 30 min, para que la cola no salga casi entera en naranja.
+WAITING_MINUTES = (
+    18,
+    6,
+    27,
+    3,
+    12,
+    44,
+    9,
+    33,
+    2,
+    21,
+    15,
+    58,
+    7,
+    25,
+    11,
+    38,
+    4,
+    19,
+    29,
+    13,
+    52,
+    8,
+    24,
+    16,
+    30,
+)
 OUTPUT_COLUMNS = [
     "id",
     "subject",
@@ -88,8 +117,20 @@ def build_demo_frame() -> pd.DataFrame:
         ("confirmed" if is_correct else "corrected") if is_triaged else ""
         for is_triaged, is_correct in zip(triaged, all_correct, strict=True)
     ]
+
+    waiting_count = len(merged) - TRIAGED_COUNT
+    if len(WAITING_MINUTES) != waiting_count:
+        raise ValueError(
+            f"WAITING_MINUTES tiene {len(WAITING_MINUTES)} valores para "
+            f"{waiting_count} tickets en espera"
+        )
+
     merged["minutes_ago"] = [
-        5 + (len(merged) - index) * 12 for index in range(len(merged))
+        # Los triados son los más antiguos; los que esperan, recientes.
+        5 + (len(merged) - index) * 12
+        if index < TRIAGED_COUNT
+        else WAITING_MINUTES[index - TRIAGED_COUNT]
+        for index in range(len(merged))
     ]
     return merged[OUTPUT_COLUMNS]
 

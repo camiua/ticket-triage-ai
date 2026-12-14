@@ -1,7 +1,14 @@
-/* Settings (T-3.2): modelo del triaje y respaldo. */
+/* Settings (T-3.2): modelo del triaje, respaldo y comparativa. */
 .settings-page {
   overflow-y: auto;
   padding: 24px 32px 40px;
+}
+
+/* Centrado como el ticket abierto del Inbox (máximo 960 px). */
+.settings-container {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
 }
 
 .settings-header {
@@ -26,7 +33,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  max-width: 720px;
+  max-width: 960px;
 }
 
 .settings-card {
@@ -42,8 +49,120 @@
   color: var(--muted);
 }
 
-.settings-note {
-  max-width: 720px;
+/* Comparativa de modelos: mismas tarjetas y colores que el resto de la app. */
+.settings-models {
+  margin-bottom: 18px;
+}
+
+.settings-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 10px;
+}
+
+.settings-section-head .section-title {
+  margin: 0;
+}
+
+.model-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.model-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.model-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.model-card-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.model-card-label {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.model-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.model-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.model-badge.selected {
+  background: var(--navy);
+  color: var(--paper);
+}
+
+.model-badge.available {
+  background: #e3f5e6;
+  color: #1e6b2f;
+}
+
+.model-badge.unavailable {
+  background: var(--mist);
+  color: var(--muted);
+}
+
+.model-card-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+}
+
+.model-card-metrics div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+}
+
+.model-card-metrics dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.model-card-metrics dd {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--navy);
+}
+
+.model-card-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.model-card .link-button {
+  align-self: flex-start;
+  margin-top: auto;
+  font-size: 0.85rem;
 }
 
 .pill.unavailable {
